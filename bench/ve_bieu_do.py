@@ -17,8 +17,8 @@ TITLE_MAP = {
     "MC1 tra san pham": "MC1: Tra sản phẩm",
     "MC1 tra don hang": "MC1: Tra đơn hàng",
     "MC2 xem don ke tiep": "MC2: Xem đơn kế tiếp",
-    "MC2 lay don ke tiep ra": "MC2: Lấy 1.000 đơn kế tiếp ra",
-    "R2 huy don theo ma va them lai": "R2: Hủy đơn theo mã và thêm lại",
+    "MC2 lay don ke tiep ra": "MC2: Lấy đơn kế tiếp ra",
+    "R2 huy don theo ma": "R2: Hủy đơn theo mã",
 }
 
 

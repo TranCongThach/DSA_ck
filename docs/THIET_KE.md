@@ -120,7 +120,7 @@ Kiểm tra trên máy chạy đo: g++ 6.3.0 (MinGW.org), bản 32 bit, không c�
 | Phép đo | So với | Mốc |
 |---|---|---|
 | MC1: tra mã ngẫu nhiên, có mã tồn tại và không tồn tại | quét tuyến tính | 10.000 và 100.000 sản phẩm; tương tự với đơn |
-| MC2: xem đơn kế tiếp; lấy 1.000 đơn kế tiếp ra liên tục | quét tìm đơn ưu tiên nhất | 10.000 và 100.000 đơn **đủ điều kiện** |
+| MC2: xem đơn kế tiếp; lấy đơn kế tiếp ra | quét tìm đơn ưu tiên nhất | 10.000 và 100.000 đơn **đủ điều kiện** |
 | R2: hủy đơn ngẫu nhiên theo mã | quét mảng không sắp để tìm mã | như MC2 |
 
 Mỗi phép đo chạy ít nhất 5 lần, lấy trung vị, ghi seed, CPU, RAM và lệnh biên dịch. Cách quét chậm được chạy ít thao tác hơn, so sánh bằng thời gian trên mỗi thao tác. Mọi số trong báo cáo lấy từ một máy.

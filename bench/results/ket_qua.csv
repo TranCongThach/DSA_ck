@@ -1,23 +1,23 @@
 phep_do,cach_lam,n,ns_trung_vi,ns_nho_nhat,ns_lon_nhat,so_thao_tac_moi_luot
-MC1 tra san pham,bang bam,10000,18.9408,18.5882,19.4485,8388608
-MC1 tra san pham,quet tuyen tinh,10000,34415.4,33735,35058,4096
-MC1 tra don hang,bang bam,10000,20.9087,20.5058,21.9328,8388608
-MC1 tra don hang,quet tuyen tinh,10000,34290.6,33660,35621.8,4096
-MC2 xem don ke tiep,heap,10000,1.41425,1.41233,1.42042,134217728
-MC2 xem don ke tiep,quet tuyen tinh,10000,22360.4,21593.5,22459.3,8192
-MC2 lay don ke tiep ra,heap,10000,729.696,723.081,742.941,139000
-MC2 lay don ke tiep ra,quet tuyen tinh,10000,15226.7,15175.9,15322.3,7000
-R2 huy don theo ma va them lai,bang bam + heap,10000,221.842,220.981,239.559,524288
-R2 huy don theo ma va them lai,quet tuyen tinh,10000,37592.8,36617.2,38117,4096
-Nap du lieu vao bo nho,importState,10000,1.09505e+007,1.08234e+007,1.09728e+007,16
-MC1 tra san pham,bang bam,100000,23.7286,22.7847,24.599,8388608
-MC1 tra san pham,quet tuyen tinh,100000,336664,322548,362032,512
-MC1 tra don hang,bang bam,100000,24.1215,23.3605,24.7855,8388608
-MC1 tra don hang,quet tuyen tinh,100000,341480,332875,355975,512
-MC2 xem don ke tiep,heap,100000,1.45,1.42432,1.45303,134217728
-MC2 xem don ke tiep,quet tuyen tinh,100000,385224,385060,400665,512
-MC2 lay don ke tiep ra,heap,100000,1012.63,985.347,1072.95,94000
-MC2 lay don ke tiep ra,quet tuyen tinh,100000,365908,356324,371100,1000
-R2 huy don theo ma va them lai,bang bam + heap,100000,449.799,381.917,535.353,262144
-R2 huy don theo ma va them lai,quet tuyen tinh,100000,356060,344571,359984,512
-Nap du lieu vao bo nho,importState,100000,1.56108e+008,1.51242e+008,1.62435e+008,1
+MC1 tra san pham,bang bam,10000,18.7399,18.1795,19.7079,8388608
+MC1 tra san pham,quet tuyen tinh,10000,34899.9,34100.6,36573.2,4096
+MC1 tra don hang,bang bam,10000,20.0042,19.927,20.7462,8388608
+MC1 tra don hang,quet tuyen tinh,10000,34357.2,34011.7,36800.2,4096
+MC2 xem don ke tiep,heap,10000,1.42829,1.39502,1.53147,134217728
+MC2 xem don ke tiep,quet tuyen tinh,10000,36492.1,36153.7,37980.4,2710
+MC2 lay don ke tiep ra,heap,10000,739.976,722.155,757.823,132500
+MC2 lay don ke tiep ra,quet tuyen tinh,10000,35386.9,34778.6,36004.9,2826
+R2 huy don theo ma,bang bam + heap,10000,226.791,187.531,234.226,471400
+R2 huy don theo ma,quet tuyen tinh,10000,38353.8,36994.2,38596.1,2600
+Nap du lieu vao bo nho,importState,10000,1.19006e+007,1.14181e+007,1.22105e+007,16
+MC1 tra san pham,bang bam,100000,24.1716,22.496,25.2841,4194304
+MC1 tra san pham,quet tuyen tinh,100000,350769,329965,360849,512
+MC1 tra don hang,bang bam,100000,23.2412,22.6359,24.2047,4194304
+MC1 tra don hang,quet tuyen tinh,100000,337777,331557,340525,512
+MC2 xem don ke tiep,heap,100000,1.41602,1.38292,1.47023,134217728
+MC2 xem don ke tiep,quet tuyen tinh,100000,400441,391451,418675,250
+MC2 lay don ke tiep ra,heap,100000,1006.02,996.832,1044.06,94000
+MC2 lay don ke tiep ra,quet tuyen tinh,100000,394182,365114,408882,242
+R2 huy don theo ma,bang bam + heap,100000,381.89,353.042,402.122,256000
+R2 huy don theo ma,quet tuyen tinh,100000,330358,321632,351232,1000
+Nap du lieu vao bo nho,importState,100000,1.46264e+008,1.37372e+008,1.52761e+008,1

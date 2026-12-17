@@ -2,14 +2,19 @@
 // Cách chạy: bench.exe <thư mục kết quả>. Ghi ket_qua.csv và moi_truong.txt.
 //
 // Cách đo: mỗi lượt lặp thao tác đến khi đủ ít nhất 100 ms rồi chia trung bình,
-// vì một thao tác ngắn hơn nhiều so với độ phân giải đồng hồ. Mỗi phép đo chạy
-// 5 lượt, lấy trung vị.
+// vì một thao tác ngắn hơn nhiều so với độ phân giải đồng hồ.
+// - Chạy 5 tiến trình riêng, mỗi tiến trình lấy trung vị của 3 lượt, rồi lấy trung vị
+//   của 5 tiến trình. Vị trí dữ liệu trong RAM đổi theo từng lần chạy và có thể làm lệch
+//   hơn 20%; lặp lại trong cùng một tiến trình không thấy được độ lệch này.
 // - Tra cứu và hủy dùng hơn 130.000 truy vấn khác nhau. Nếu chỉ lặp vài nghìn mã
 //   thì chúng nằm sẵn trong cache và kết quả đẹp hơn thực tế.
-// - MC2: mỗi vòng dựng lại đúng n đơn (không tính giờ) rồi mới tính giờ lấy ra
-//   1.000 đơn liên tiếp, nên hai cách luôn làm trên cùng một tập đơn.
-// - R2: hủy xong đưa lại đúng đơn đó để số đơn chờ luôn bằng n.
+// - Lấy đơn ra và hủy đơn làm n giảm dần. Mỗi vòng dựng lại đúng n đơn (không tính
+//   giờ) rồi chỉ lấy hoặc hủy nhiều nhất 1% số đơn, nên n thật luôn từ 99% đến 100%.
+// - MC2 quét: xáo lại mảng (không tính giờ) trước mỗi lần quét. Nếu quét mãi một mảng
+//   thì CPU đoán trước được kết quả các lệnh if khi mảng nhỏ, làm mốc 10.000 nhanh giả.
+// - Không gồm việc trừ kho, trả hàng giữ và đổi trạng thái đơn.
 #include <algorithm>
+#include <cstdio>
 #include <cstdlib>
 #include <ctime>
 #include <fstream>
@@ -44,11 +49,14 @@ static double nowNs() {
 #endif
 
 static const unsigned SEED = 20261217u;
-static const int RUNS = 5;
+static const int RUNS = 3;       // số lượt trong một tiến trình
+static const int PROCESSES = 5;  // số tiến trình
 static const double MIN_RUN_NS = 100e6;
 static volatile long long g_sink = 0;  // giữ kết quả để trình biên dịch không bỏ vòng lặp
 
 static std::ofstream g_csv;
+static const char* const CSV_HEADER =
+    "phep_do,cach_lam,n,ns_trung_vi,ns_nho_nhat,ns_lon_nhat,so_thao_tac_moi_luot\n";
 
 static void report(const std::string& name, const std::string& method, int n,
                    std::vector<double> perOp, long long ops) {
@@ -151,13 +159,11 @@ static void benchSize(int n) {
     std::mt19937 rng(SEED + 1);
     const int Q = 1 << 17;
     std::vector<std::string> productIds, orderIds;
-    std::vector<int> picks;
     for (int i = 0; i < Q; ++i) {
         const bool miss = rng() % 10 == 0;
         const int number = 1 + static_cast<int>(rng() % static_cast<unsigned>(n)) + (miss ? n : 0);
         productIds.push_back(productCode(number));
         orderIds.push_back(orderCode(number));
-        picks.push_back(static_cast<int>(rng() % static_cast<unsigned>(n)));
     }
 
     measure("MC1 tra san pham", "bang bam", n, [&](long long i) {
@@ -194,37 +200,56 @@ static void benchSize(int n) {
     plain.items = items;
 
     measure("MC2 xem don ke tiep", "heap", n, [&](long long) { return engine.nextOrder()->urgency; });
-    measure("MC2 xem don ke tiep", "quet tuyen tinh", n, [&](long long) { return plain.findBest(); });
+    const auto shufflePlain = [&]() {
+        for (int i = static_cast<int>(plain.items.size()) - 1; i > 0; --i)
+            std::swap(plain.items[i], plain.items[rng() % static_cast<unsigned>(i + 1)]);
+    };
+    measureRounds("MC2 xem don ke tiep", "quet tuyen tinh", n, 1, shufflePlain,
+                  [&]() { return plain.findBest(); });
 
-    const int TAKE = 1000;
+    const int TAKE = n / 100;
     measureRounds("MC2 lay don ke tiep ra", "heap", n, TAKE, [&]() { heap.build(items); }, [&]() {
         const int slot = heap.top();
         heap.remove(slot);
         return slot;
     });
-    measureRounds("MC2 lay don ke tiep ra", "quet tuyen tinh", n, TAKE,
-                  [&]() { plain.items = items; }, [&]() {
+    measureRounds("MC2 lay don ke tiep ra", "quet tuyen tinh", n, 1, [&]() {
+        plain.items = items;
+        shufflePlain();
+    }, [&]() {
         const int at = plain.findBest();
         const int slot = plain.items[at].slot;
         plain.removeAt(at);
         return slot;
     });
 
-    heap.build(items);
-    plain.items = items;
-    // Chỉ biết mã đơn: tìm, gỡ ra, rồi đưa lại để n không đổi.
-    measure("R2 huy don theo ma va them lai", "bang bam + heap", n, [&](long long i) {
-        const PriorityKey& key = items[picks[i % Q]].key;
-        const int slot = index.find(key.orderId);
-        heap.remove(slot);
-        heap.push(slot, key);
-        return slot;
+    // Hủy khi chỉ biết mã đơn: tìm theo mã rồi gỡ. Các mã trong một vòng không trùng nhau
+    // và được chép sẵn ra ngoài giờ đo.
+    std::vector<std::string> allIds;
+    for (int i = 0; i < n; ++i) allIds.push_back(items[i].key.orderId);
+    std::vector<std::string> cancelIds(TAKE);
+    int at = 0;
+    const auto pickIds = [&]() {
+        for (int i = 0; i < TAKE; ++i) {
+            std::swap(allIds[i], allIds[i + static_cast<int>(rng() % static_cast<unsigned>(n - i))]);
+            cancelIds[i] = allIds[i];
+        }
+        at = 0;
+    };
+    measureRounds("R2 huy don theo ma", "bang bam + heap", n, TAKE, [&]() {
+        pickIds();
+        heap.build(items);
+    }, [&]() {
+        const int slot = index.find(cancelIds[at++]);
+        return heap.remove(slot) ? slot : -1;
     });
-    measure("R2 huy don theo ma va them lai", "quet tuyen tinh", n, [&](long long i) {
-        const HeapItem& item = items[picks[i % Q]];
-        plain.removeAt(plain.findId(item.key.orderId));
-        plain.items.push_back(item);
-        return item.slot;
+    measureRounds("R2 huy don theo ma", "quet tuyen tinh", n, TAKE, [&]() {
+        pickIds();
+        plain.items = items;
+    }, [&]() {
+        const int found = plain.findId(cancelIds[at++]);
+        plain.removeAt(found);
+        return found;
     });
 
     // Một thao tác ở đây là nạp cả bộ dữ liệu: kiểm tra, dựng hai bảng băm và heap.
@@ -246,7 +271,8 @@ static void writeEnvironment(const std::string& path, bool pinned) {
 #ifdef BENCH_COMMAND
     out << "Lenh bien dich: " << BENCH_COMMAND << "\n";
 #endif
-    out << "Seed: " << SEED << ", so luot: " << RUNS << ", moi luot toi thieu 100 ms, lay trung vi\n";
+    out << "Seed: " << SEED << ", " << PROCESSES << " tien trinh x " << RUNS
+        << " luot, moi luot toi thieu 100 ms, lay trung vi\n";
 #ifdef _WIN32
     char cpu[128] = "khong ro";
     DWORD size = sizeof cpu;
@@ -267,20 +293,80 @@ static void writeEnvironment(const std::string& path, bool pinned) {
 #endif
 }
 
-int main(int argc, char** argv) {
-    const std::string dir = argc > 1 ? argv[1] : "bench/results";
-    g_csv.open((dir + "/ket_qua.csv").c_str());
-    if (!g_csv) {
-        std::cerr << "Khong ghi duoc vao " << dir << "\n";
-        return 1;
+// Gộp kết quả các tiến trình: trung vị, nhỏ nhất, lớn nhất của từng dòng.
+static bool mergeResults(const std::vector<std::string>& parts, const std::string& path) {
+    std::vector<std::string> names, ops;
+    std::vector<std::vector<double> > values;
+    for (std::size_t p = 0; p < parts.size(); ++p) {
+        std::ifstream in(parts[p].c_str());
+        std::string line;
+        std::getline(in, line);  // dòng tiêu đề
+        std::size_t row = 0;
+        for (; std::getline(in, line); ++row) {
+            std::vector<std::string> cell(1);
+            for (std::size_t i = 0; i < line.size(); ++i) {
+                if (line[i] == ',') cell.push_back("");
+                else cell.back() += line[i];
+            }
+            if (cell.size() != 7) return false;
+            const std::string name = cell[0] + "," + cell[1] + "," + cell[2];
+            if (p == 0) {
+                names.push_back(name);
+                ops.push_back(cell[6]);
+                values.push_back(std::vector<double>());
+            }
+            if (row >= names.size() || names[row] != name) return false;
+            values[row].push_back(std::atof(cell[3].c_str()));
+        }
+        if (row == 0 || row != names.size()) return false;
     }
-    g_csv << "phep_do,cach_lam,n,ns_trung_vi,ns_nho_nhat,ns_lon_nhat,so_thao_tac_moi_luot\n";
+    std::ofstream out(path.c_str());
+    out << CSV_HEADER;
+    for (std::size_t r = 0; r < names.size(); ++r) {
+        std::sort(values[r].begin(), values[r].end());
+        out << names[r] << "," << values[r][values[r].size() / 2] << "," << values[r].front() << ","
+            << values[r].back() << "," << ops[r] << "\n";
+    }
+    return static_cast<bool>(out);
+}
+
+// bench <thư mục>            chạy PROCESSES tiến trình con rồi gộp
+// bench --mot-lan <file csv>  một tiến trình con
+int main(int argc, char** argv) {
+    if (argc > 2 && std::string(argv[1]) == "--mot-lan") {
+        g_csv.open(argv[2]);
+        if (!g_csv) return 1;
+        g_csv << CSV_HEADER;
+#ifdef _WIN32
+        if (!pinToOneCpu()) return 1;
+#endif
+        benchSize(10000);
+        benchSize(100000);
+        return 0;
+    }
+
+    const std::string dir = argc > 1 ? argv[1] : "bench/results";
     bool pinned = false;
 #ifdef _WIN32
-    pinned = pinToOneCpu();
+    pinned = true;  // tiến trình con báo lỗi nếu không ghim được
 #endif
+    std::vector<std::string> parts;
+    bool ok = true;
+    for (int p = 1; ok && p <= PROCESSES; ++p) {
+        std::cout << "--- Tien trinh " << p << "/" << PROCESSES << std::endl;
+        parts.push_back(dir + "/tam_" + std::to_string(p) + ".csv");
+        std::string command = "\"" + std::string(argv[0]) + "\" --mot-lan \"" + parts.back() + "\"";
+#ifdef _WIN32
+        command = "\"" + command + "\"";  // cmd bỏ cặp nháy ngoài cùng
+#endif
+        ok = std::system(command.c_str()) == 0;
+    }
+    ok = ok && mergeResults(parts, dir + "/ket_qua.csv");
+    for (std::size_t p = 0; p < parts.size(); ++p) std::remove(parts[p].c_str());
+    if (!ok) {
+        std::cerr << "Do khong thanh cong, ket_qua.csv khong duoc cap nhat\n";
+        return 1;
+    }
     writeEnvironment(dir + "/moi_truong.txt", pinned);
-    benchSize(10000);
-    benchSize(100000);
     return 0;
 }

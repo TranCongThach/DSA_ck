@@ -24,7 +24,7 @@ Cần g++ (MinGW trên Windows). Mở terminal tại thư mục này:
 | `.\build.bat test` | Build và chạy 8 bộ test |
 | `.\build.bat demo` | Chạy chương trình với dữ liệu mẫu (ví dụ 5 đơn trong D2) |
 | `.\build.bat app` | Chỉ build `build\kho_hang.exe` |
-| `.\build.bat bench` | Đo hiệu năng, ghi vào `bench/results/` (khoảng nửa phút, nên tắt chương trình khác) |
+| `.\build.bat bench` | Đo hiệu năng, ghi vào `bench/results/` (khoảng 5 phút, nên tắt chương trình khác) |
 
 `demo` dùng thư mục riêng `data/demo` và đặt lại dữ liệu mẫu mỗi lần chạy. Chạy `build\kho_hang.exe` bình thường thì dữ liệu nằm ở `data/run`.
 
