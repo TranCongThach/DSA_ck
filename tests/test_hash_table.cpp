@@ -47,6 +47,20 @@ static void testRehash() {
     CHECK(t.longestChain() < 15);          // khóa phân bố đều
 }
 
+// Mã của hệ thống chỉ khác nhau vài chữ số cuối, vẫn phải rải đều. D3 dẫn con số này.
+static void testRealCodes() {
+    const char* prefixes[] = {"SP", "DH"};
+    for (int p = 0; p < 2; ++p) {
+        HashTable t;
+        for (int i = 1; i <= 100000; ++i) {
+            const std::string digits = std::to_string(i);
+            t.insert(prefixes[p] + std::string(7 - digits.size(), '0') + digits, i);
+        }
+        CHECK(t.size() == 100000);
+        CHECK(t.longestChain() == 5);
+    }
+}
+
 static void testCollisions() {
     HashTable t(badHash);
     for (int i = 0; i < 200; ++i) CHECK(t.insert(code(i), i));
@@ -72,6 +86,7 @@ int main() {
     testInsertFind();
     testDuplicate();
     testRehash();
+    testRealCodes();
     testCollisions();
     testSwap();
     return finish("hash_table");
