@@ -47,5 +47,6 @@ DSA_CK/
 │   ├── de_bai/          đề bài và D2
 │   ├── THIET_KE.md      thiết kế, so sánh phương án
 │   ├── PHAN_CONG.md     việc từng người, lịch
+│   ├── D3/              báo cáo thiết kế (Word) và sơ đồ
 │   └── doc_code/        tài liệu tự đọc code cho từng người
 ```
