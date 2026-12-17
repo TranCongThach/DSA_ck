@@ -10,7 +10,8 @@ Cập nhật 17/12/2026. Bản code đầu do AI (Claude, Antigravity) viết. F
 | Trường hợp biên E01-E22 | Có test, trừ phần K không phải số nguyên (E12) được chặn ở menu |
 | Lưu và nạp CSV, menu | Chạy được |
 | Đo hiệu năng ở 10.000 và 100.000 | Đã đo, số thật ở `bench/results/` |
-| D1, D3, D6, D7, file Word, buổi tập bảo vệ | **Chưa làm** |
+| D3 | Có bản nháp `docs/D3/D3.docx`. Còn trống: MSSV, 5 ô biện minh cá nhân, xác nhận quy mô của giảng viên |
+| D1, D6, D7, buổi tập bảo vệ | **Chưa làm** |
 
 ## 2. Các quyết định
 
@@ -21,6 +22,8 @@ Cập nhật 17/12/2026. Bản code đầu do AI (Claude, Antigravity) viết. F
 | R3 dùng danh sách liên kết đôi | Đưa một sản phẩm lên đầu không phải dời các mục khác, K đổi được khi đang chạy | Mảng dời phần tử: O(K) mỗi lần | K nhỏ và cố định thì mảng đơn giản hơn |
 | Không sắp xếp dữ liệu khi nạp | Bảng băm không cần thứ tự; heap dựng từ mảng trong O(n), rẻ hơn sắp xếp | Merge sort rồi tìm nhị phân | Có yêu cầu duyệt theo thứ tự |
 | 3 mức khẩn cấp: Thường, Gấp, Khẩn cấp | D2 chỉ nêu ví dụ hai mức; ba mức đủ để nhân viên nâng hoặc hạ dần | Thang điểm tự do: mỗi người chấm một kiểu | Cửa hàng có quy định mức riêng |
+| MC2 xét lần lượt: mức khẩn cấp cao hơn, hạn sớm hơn, đặt sớm hơn, mã nhỏ hơn | Giữ quy tắc của D2; mã là duy nhất nên không bao giờ hòa | Xét hạn giao trước: R1 chỉ còn tác dụng giữa các đơn trùng hạn | Đơn khẩn cấp vào liên tục làm đơn Thường chờ lâu; khi đó nhân viên phải nâng mức bằng R1 |
+| Đo ở 10.000 và 100.000 | Đúng D2 và mức tối thiểu ở mục 5.3 của đề; cách nhau 10 lần nên phân biệt được O(n) với O(1), O(log n) | Một mốc duy nhất: không thấy được tốc độ tăng | Giảng viên yêu cầu quy mô khác |
 | Gộp dòng trùng sản phẩm trong một đơn | Kho còn 5, hai dòng mỗi dòng 3 đều qua nếu kiểm tra riêng, tổng lại là 6 | Từ chối đơn: bắt nhân viên nhập lại | |
 | Nhập kho không tự giữ hàng cho đơn chờ | D2 mục 6.1 để nhân viên chọn đơn cần kiểm tra lại | Tự giữ theo thứ tự chờ | Muốn tự động hóa thì cần thêm yêu cầu mới |
 | Thời gian chính xác đến phút | Khớp dữ liệu trong D2 | Thêm giây | Nhiều đơn cùng phút, cùng mức, cùng hạn: khi đó xét theo mã đơn, không theo thứ tự đặt |
@@ -81,4 +84,4 @@ Các lỗi đáng kể đã tìm ra và sửa:
 1. Cả 5 máy chạy `.\build.bat test` và báo kết quả.
 2. Hỏi giảng viên: mốc 10.000 và 100.000 có được không, nháp D3 nộp ngày nào.
 3. Mỗi người đọc tài liệu của mình trong `docs/doc_code/`, trace tay, làm 3 bài tập sửa code.
-4. Tự viết phần Q1-Q4 của mình cho D3. Lịch từng ngày ở `docs/PHAN_CONG.md`.
+4. Tự viết ô "Biện minh cá nhân" của mình trong D3. Lịch từng ngày ở `docs/PHAN_CONG.md`.
