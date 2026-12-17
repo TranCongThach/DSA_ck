@@ -1,0 +1,84 @@
+# Đã làm gì và vì sao
+
+Cập nhật 17/12/2026. Bản code đầu do AI (Claude, Antigravity) viết. File này để cả nhóm nắm lý do của từng lựa chọn, **không thay cho D3**: phần biện minh trong D3 mỗi người tự viết.
+
+## 1. Tình trạng
+
+| Phần | Trạng thái |
+|---|---|
+| MC1, MC2, R1, R2, R3 | Chạy được, có test |
+| Trường hợp biên E01-E22 | Có test, trừ phần K không phải số nguyên (E12) được chặn ở menu |
+| Lưu và nạp CSV, menu | Chạy được |
+| Đo hiệu năng ở 10.000 và 100.000 | Đã đo, số thật ở `bench/results/` |
+| D1, D3, D6, D7, file Word, buổi tập bảo vệ | **Chưa làm** |
+
+## 2. Các quyết định
+
+| Quyết định | Lý do | Phương án bị loại | Khi nào thì sai |
+|---|---|---|---|
+| MC1 dùng bảng băm nối chuỗi | Mọi nghiệp vụ đều bắt đầu bằng tra mã; không cần thứ tự theo mã | Mảng sắp xếp và tìm nhị phân: thêm đơn phải dời phần tử, O(n) | Cần tìm theo khoảng mã hoặc tiền tố |
+| MC2, R1, R2 dùng bảng băm kết hợp heap có lưu vị trí | R1 và R2 nhận mã đơn, MC2 cần thứ tự ưu tiên: hai khóa khác nhau. Bảng băm lo mã, heap lo ưu tiên, bảng vị trí nối hai bên | Cây cân bằng: giữ thứ tự toàn bộ trong khi chỉ cần đơn đầu. Heap xóa trễ: rác tăng khi hủy nhiều | Cần in cả danh sách đơn theo thứ tự ưu tiên |
+| R3 dùng danh sách liên kết đôi | Đưa một sản phẩm lên đầu không phải dời các mục khác, K đổi được khi đang chạy | Mảng dời phần tử: O(K) mỗi lần | K nhỏ và cố định thì mảng đơn giản hơn |
+| Không sắp xếp dữ liệu khi nạp | Bảng băm không cần thứ tự; heap dựng từ mảng trong O(n), rẻ hơn sắp xếp | Merge sort rồi tìm nhị phân | Có yêu cầu duyệt theo thứ tự |
+| 3 mức khẩn cấp: Thường, Gấp, Khẩn cấp | D2 chỉ nêu ví dụ hai mức; ba mức đủ để nhân viên nâng hoặc hạ dần | Thang điểm tự do: mỗi người chấm một kiểu | Cửa hàng có quy định mức riêng |
+| Gộp dòng trùng sản phẩm trong một đơn | Kho còn 5, hai dòng mỗi dòng 3 đều qua nếu kiểm tra riêng, tổng lại là 6 | Từ chối đơn: bắt nhân viên nhập lại | |
+| Nhập kho không tự giữ hàng cho đơn chờ | D2 mục 6.1 để nhân viên chọn đơn cần kiểm tra lại | Tự giữ theo thứ tự chờ | Muốn tự động hóa thì cần thêm yêu cầu mới |
+| Thời gian chính xác đến phút | Khớp dữ liệu trong D2 | Thêm giây | Nhiều đơn cùng phút, cùng mức, cùng hạn: khi đó xét theo mã đơn, không theo thứ tự đặt |
+| Lưu bằng CSV | Đề bài chỉ cần nạp và lưu; mở được bằng Excel để kiểm tra | SQLite: dễ lỡ dùng SQL trả lời thay tầng DSA | |
+| Không làm giao diện web | Không bắt buộc; thời gian dành cho test và tập bảo vệ | | |
+
+**Điểm phải sửa so với D2:** cặp xung đột MC2 - R2 chưa chặt, vì cây cân bằng làm được cả hai trong O(log n) khi đã biết khóa ưu tiên. Xung đột thật là giữa tra theo **mã đơn** và sắp theo **độ ưu tiên**. 8 điểm cần chỉnh nằm ở mục 1 của `docs/THIET_KE.md`.
+
+## 3. Kết quả đo
+
+Intel Core i7-13620H, RAM 16 GB, g++ 6.3.0 32 bit, `-O2`. Trung vị của 5 lượt, thời gian cho một thao tác.
+
+| Thao tác | Cách làm | 10.000 | 100.000 | Tăng |
+|---|---|---|---|---|
+| MC1 tra sản phẩm | bảng băm | 18,9 ns | 23,7 ns | 1,3 lần |
+| | quét | 34,4 µs | 336,7 µs | 9,8 lần |
+| MC1 tra đơn | bảng băm | 20,9 ns | 24,1 ns | 1,2 lần |
+| | quét | 34,3 µs | 341,5 µs | 10,0 lần |
+| MC2 xem đơn kế tiếp | heap | 1,4 ns | 1,4 ns | không đổi |
+| | quét | 22,4 µs | 385,2 µs | 17,2 lần |
+| MC2 lấy đơn kế tiếp ra | heap | 0,73 µs | 1,01 µs | 1,4 lần |
+| | quét | 15,2 µs | 365,9 µs | 24,0 lần |
+| R2 hủy đơn rồi thêm lại | bảng băm + heap | 222 ns | 450 ns | 2,0 lần |
+| | quét | 37,6 µs | 356,1 µs | 9,5 lần |
+
+Biểu đồ: `bench/results/bieu_do.png`.
+
+**Đọc kết quả:**
+- Dữ liệu tăng 10 lần, quét tuyến tính tăng khoảng 10 lần trở lên, đúng với O(n). Bảng băm gần như không đổi, đúng với O(1) trung bình.
+- Lấy đơn ra khỏi heap tăng 1,4 lần. Theo O(log n) thì tỷ lệ là log 100.000 / log 10.000 = 1,25.
+- Vài phép tăng nhiều hơn lý thuyết. Cách giải thích hợp lý là dữ liệu lớn không còn nằm gọn trong cache, nhưng nhóm chưa đo riêng cache nên chỉ nên nói là khả năng.
+
+**Giới hạn của phép đo:**
+- Hủy đơn ở 100.000 dao động mạnh nhất (382 đến 535 ns giữa 5 lượt). Nên nói "vài trăm ns".
+- Phép đo R2 chỉ gồm tìm, gỡ và thêm lại trong cấu trúc, chưa gồm trả hàng giữ.
+- Số đo chỉ đúng cho máy này. Đo lại trên máy sẽ demo và tắt chương trình khác.
+
+## 4. Kiểm tra thế nào
+
+- 8 bộ test, gồm 30.000 thao tác ngẫu nhiên so với một mô hình viết riêng chỉ dùng cách quét.
+- Cố ý cài 14 lỗi vào bản sao của phần lõi: bộ test bắt được cả 14.
+- Một agent AI khác soát lại toàn bộ, nêu 10 điểm. 9 điểm đã sửa; điểm còn lại (thời gian theo phút) giữ nguyên và ghi rõ ở mục 2.
+
+Các lỗi đáng kể đã tìm ra và sửa:
+
+| Lỗi | Cách sửa |
+|---|---|
+| File đang mở trong Excel thì lưu bị trộn dữ liệu mới và cũ | Kiểm tra trước, thất bại thì trả lại cả 4 file |
+| Tắt máy giữa lúc lưu có thể mất dữ liệu | Lần nạp sau tự khôi phục bản trước và báo cho người dùng |
+| `build.bat` báo "TEST QUA" khi một test bị crash | Kiểm tra mọi mã thoát khác 0 |
+| Đo trên 4.096 mã lặp lại nên nằm sẵn trong cache, số đẹp hơn thực tế | Dùng hơn 130.000 truy vấn |
+| Số đo lệch 2 lần giữa các lượt | Ghim chương trình vào một nhân CPU. Các lượt đo bị nhiễu đã bỏ |
+
+Đây là lỗi và cách sửa của AI. Nhật ký debug và AI-audit của nhóm phải là việc nhóm tự làm; có thể chọn một dòng ở trên, tự tái hiện rồi ghi lại.
+
+## 5. Việc tiếp theo của nhóm
+
+1. Cả 5 máy chạy `.\build.bat test` và báo kết quả.
+2. Hỏi giảng viên: mốc 10.000 và 100.000 có được không, nháp D3 nộp ngày nào.
+3. Mỗi người đọc tài liệu của mình trong `docs/doc_code/`, trace tay, làm 3 bài tập sửa code.
+4. Tự viết phần Q1-Q4 của mình cho D3. Lịch từng ngày ở `docs/PHAN_CONG.md`.

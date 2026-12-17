@@ -1,0 +1,6 @@
+build/
+data/run/
+data/demo/
+*.tmp
+.github/modernize/
+*.bak
