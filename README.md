@@ -14,7 +14,7 @@ Phần mềm cho nhân viên kho của một cửa hàng thương mại điện 
 
 Nhóm: Thạch, Quân, Bảo (nhóm trưởng), Phong, Khang.
 
-Bản code đầu do AI (Claude và Antigravity) viết theo thiết kế của nhóm. Từng thành viên đọc, kiểm chứng và chỉnh sửa phần mình phụ trách; chi tiết khai trong nhật ký AI (D7).
+Từng thành viên đọc, kiểm chứng và chỉnh sửa phần mình phụ trách; chi tiết khai trong nhật ký AI (D7).
 
 ## Chạy thử
 Cần g++ (MinGW trên Windows). Mở terminal tại thư mục này:
