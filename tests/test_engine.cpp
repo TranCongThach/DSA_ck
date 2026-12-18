@@ -35,6 +35,13 @@ static std::string nextId(const Engine& e) {
     return o == nullptr ? "" : o->id;
 }
 
+// Mã các đơn theo thứ tự trong danh sách, cách nhau một dấu cách.
+static std::string idsOf(const std::vector<const Order*>& list) {
+    std::string text;
+    for (std::size_t i = 0; i < list.size(); ++i) text += (i ? " " : "") + list[i]->id;
+    return text;
+}
+
 static std::string recentIds(const Engine& e) {
     std::string text;
     const std::vector<const Product*> list = e.recentProducts();
@@ -83,6 +90,15 @@ static void testPriority() {                   // ví dụ mục 4.2 của D2, E
     CHECK(e.placeOrder("DH004", one, day + 730, day + 1700, 1) == Status::Ok);
     CHECK(e.placeOrder("DH005", one, day + 830, day + 1400, 3) == Status::Ok);
     const std::string expected[] = {"DH005", "DH003", "DH002", "DH004", "DH001"};
+    const std::vector<const Order*> five = e.nextOrders(5);   // xem trước, không lấy ra
+    CHECK(five.size() == 5 && e.pendingCount() == 5);
+    for (std::size_t i = 0; i < five.size(); ++i) CHECK(five[i]->id == expected[i]);
+    if (five.size() == 5) {
+        CHECK(priorityReason(*five[0], *five[1]) == 3);  // DH005, DH003: cùng mức, cùng hạn, đặt sớm hơn
+        CHECK(priorityReason(*five[1], *five[2]) == 2);  // DH003, DH002: cùng mức, hạn sớm hơn
+        CHECK(priorityReason(*five[2], *five[3]) == 1);  // DH002, DH004: mức cao hơn
+        CHECK(priorityReason(*five[3], *five[4]) == 3);  // DH004, DH001: đặt 07:30 trước 08:00
+    }
     for (int i = 0; i < 5; ++i) {
         CHECK(nextId(e) == expected[i]);
         CHECK(nextId(e) == expected[i]);       // chỉ xem, không lấy ra
@@ -143,6 +159,83 @@ static void testCancel() {
     CHECK(e.cancelOrder("DH002") == Status::NotAllowed);     // E09
     CHECK(quantities(e, "SP001", 7, 0));
     CHECK(e.shipOrder("DH001", NOW) == Status::NotAllowed);  // xuất đơn đã hủy
+}
+
+// nextOrders phải đổi đúng thứ tự sau changeUrgency, cancelOrder, shipOrder.
+static void testNextOrdersAfterChanges() {
+    Engine e;
+    stock(e, "SP001", 100);
+    const Lines one = Lines{line("SP001", 1)};
+    e.placeOrder("A", one, NOW, DUE, 1);
+    e.placeOrder("B", one, NOW, DUE, 2);
+    e.placeOrder("C", one, NOW, DUE, 3);
+    e.placeOrder("D", one, NOW, DUE - 100, 2);          // hạn sớm hơn B
+    e.placeOrder("E", one, NOW, DUE - 100, 1);          // hạn sớm hơn A
+    CHECK(idsOf(e.nextOrders(5)) == "C D B E A");
+    CHECK(idsOf(e.nextOrders(2)) == "C D");
+
+    CHECK(e.changeUrgency("A", 3) == Status::Ok);       // cùng mức, hạn, giờ với C: mã A nhỏ hơn
+    CHECK(idsOf(e.nextOrders(5)) == "A C D B E");
+    CHECK(e.changeUrgency("C", 1) == Status::Ok);       // C xuống nhóm mức 1, sau E vì hạn muộn hơn
+    CHECK(idsOf(e.nextOrders(5)) == "A D B E C");
+    CHECK(e.pendingCount() == 5);
+
+    CHECK(e.cancelOrder("D") == Status::Ok);
+    CHECK(idsOf(e.nextOrders(5)) == "A B E C");         // D biến mất, bốn đơn còn lại giữ thứ tự
+    CHECK(e.nextOrders(5).size() == 4 && e.pendingCount() == 4);
+
+    CHECK(e.shipOrder("A", NOW) == Status::Ok);
+    CHECK(idsOf(e.nextOrders(5)) == "B E C");
+    CHECK(idsOf(e.nextOrders(1)) == "B" && nextId(e) == "B");
+    CHECK(stateOf(e, "A") == OrderState::Completed && stateOf(e, "D") == OrderState::Cancelled);
+
+    // Xuất lần lượt theo đúng danh sách xem trước.
+    const std::vector<const Order*> preview = e.nextOrders(10);
+    std::vector<std::string> expected;
+    for (std::size_t i = 0; i < preview.size(); ++i) expected.push_back(preview[i]->id);
+    CHECK(expected.size() == 3);
+    for (std::size_t i = 0; i < expected.size(); ++i) {
+        CHECK(nextId(e) == expected[i]);
+        CHECK(e.shipOrder(expected[i], NOW) == Status::Ok);
+    }
+    CHECK(e.nextOrders(3).empty() && e.nextOrders(0).empty() && e.nextOrders(-1).empty());
+}
+
+static void testHeapPrefix() {
+    Engine e;
+    CHECK(e.heapPrefix(5).empty());                     // E03: chưa có đơn
+    stock(e, "SP001", 5);
+    const Lines one = Lines{line("SP001", 1)};
+    for (int i = 0; i < 5; ++i) {
+        const std::string id = std::string("DH00") + static_cast<char>('1' + i);
+        e.placeOrder(id, one, NOW, DUE - i * 100, 1 + i % 3);
+    }
+    e.placeOrder("DH006", Lines{line("SP001", 99)}, NOW, DUE, 3);  // chờ hàng, không vào heap
+    CHECK(e.pendingCount() == 5);
+
+    CHECK(e.heapPrefix(0).empty());
+    CHECK(e.heapPrefix(-1).empty());
+    const int sizes[] = {1, 2, 3, 5, 6, 100};
+    for (int i = 0; i < 6; ++i) {
+        const int n = sizes[i];
+        const std::vector<const Order*> prefix = e.heapPrefix(n);
+        CHECK(static_cast<int>(prefix.size()) == (n < e.pendingCount() ? n : e.pendingCount()));
+        CHECK(!prefix.empty() && prefix[0] == e.nextOrder());   // vị trí 0 là gốc
+        bool allPending = true;
+        for (std::size_t j = 0; j < prefix.size(); ++j) {
+            allPending = allPending && prefix[j]->state == OrderState::Pending;
+        }
+        CHECK(allPending);
+    }
+    // Đủ năm đơn, không trùng đơn nào.
+    const std::vector<const Order*> all = e.heapPrefix(5);
+    for (std::size_t a = 0; a < all.size(); ++a) {
+        for (std::size_t b = a + 1; b < all.size(); ++b) CHECK(all[a] != all[b]);
+    }
+    // Sau khi bớt đơn, số phần tử và gốc vẫn khớp.
+    const std::string first = all[0]->id;
+    e.cancelOrder(first);
+    CHECK(e.heapPrefix(10).size() == 4 && e.heapPrefix(10)[0] == e.nextOrder());
 }
 
 static void testRecent() {                     // ví dụ mục 5.3 của D2, K = 3
@@ -295,6 +388,8 @@ int main() {
     testReserveAndShip();
     testPriority();
     testChangeUrgency();
+    testNextOrdersAfterChanges();
+    testHeapPrefix();
     testCancel();
     testRecent();
     testConstraints();

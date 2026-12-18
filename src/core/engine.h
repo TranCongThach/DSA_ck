@@ -13,6 +13,10 @@
 // YYYYMMDDHHMM có phải một thời điểm có thật không (xét cả năm nhuận).
 bool isValidTime(Time t);
 
+// Tiêu chí đã quyết định thứ tự giữa hai đơn: 1 mức khẩn cấp, 2 hạn giao,
+// 3 giờ đặt, 4 mã đơn; 0 nếu cùng một đơn.
+int priorityReason(const Order& a, const Order& b);
+
 class Engine {
 public:
     Engine() {}
@@ -39,6 +43,12 @@ public:
 
     // --- MC2 ---
     const Order* nextOrder() const;  // nullptr nếu không còn đơn đủ điều kiện
+    // Tối đa k đơn kế tiếp theo đúng thứ tự xử lý, không làm đổi heap. O(k log k).
+    // Con trỏ trả về chỉ dùng được đến lần thêm sản phẩm hoặc đơn tiếp theo (như MC1).
+    std::vector<const Order*> nextOrders(int k) const;
+    // Tối đa n đơn theo vị trí trong mảng heap (vị trí 0 là gốc). Chỉ để in cây khi demo.
+    // Con trỏ trả về chỉ dùng được đến lần thêm sản phẩm hoặc đơn tiếp theo (như MC1).
+    std::vector<const Order*> heapPrefix(int n) const;
 
     // --- R1, R2 ---
     Status changeUrgency(const std::string& id, int urgency);
