@@ -5,6 +5,13 @@
 // Hàm băm cố ý dở: mọi khóa rơi vào cùng một ô.
 static unsigned badHash(const std::string&) { return 7; }
 
+// Hàm băm thứ hai (djb2) để thử swap giữa hai bảng dùng hai hàm băm khác nhau.
+static unsigned djb2(const std::string& key) {
+    unsigned h = 5381u;
+    for (std::size_t i = 0; i < key.size(); ++i) h = h * 33u + static_cast<unsigned char>(key[i]);
+    return h;
+}
+
 static std::string code(int i) { return "SP" + std::to_string(i); }
 
 static void testInsertFind() {
@@ -26,6 +33,31 @@ static void testDuplicate() {
     CHECK(!t.insert("DH1", 9));            // E14
     CHECK(t.find("DH1") == 5);             // giá trị cũ giữ nguyên
     CHECK(t.size() == 1);
+}
+
+// Chèn trùng đúng lúc bảng sắp phải băm lại (12 khóa / 16 ô): không được mở rộng bảng.
+static void testDuplicateAtLoadLimit() {
+    HashTable t;
+    for (int i = 0; i < 12; ++i) CHECK(t.insert(code(i), i));
+    CHECK(t.size() == 12 && t.bucketCount() == 16);
+    CHECK(!t.insert(code(5), 99));
+    CHECK(t.bucketCount() == 16);          // trùng thì không băm lại
+    CHECK(t.size() == 12 && t.find(code(5)) == 5);
+    CHECK(t.insert(code(12), 12));         // khóa mới thứ 13 mới làm bảng mở rộng
+    CHECK(t.bucketCount() == 32);
+}
+
+static void testEmptyKeyAndNegativeSlot() {
+    HashTable t;
+    CHECK(t.insert("", 3));
+    CHECK(t.find("") == 3);
+    CHECK(!t.insert("", 4));
+    CHECK(!t.insert("A", -1));             // -1 trùng giá trị "không tìm thấy"
+    CHECK(!t.insert("A", -5));
+    CHECK(t.find("A") == -1);
+    CHECK(t.size() == 1);
+    CHECK(t.insert("A", 0));               // slot 0 hợp lệ
+    CHECK(t.find("A") == 0);
 }
 
 static void testRehash() {
@@ -82,12 +114,36 @@ static void testSwap() {
     CHECK(b.size() == 1 && b.find("A") == 1);
 }
 
+// Hai bảng dùng hai hàm băm khác nhau: swap phải đổi cả hàm băm đi kèm.
+static void testSwapDifferentHash() {
+    HashTable a(fnv1a), b(djb2);
+    for (int i = 0; i < 10; ++i) CHECK(a.insert(code(i), i));
+    for (int i = 0; i < 5; ++i) CHECK(b.insert("DH" + std::to_string(i), 100 + i));
+    a.swap(b);
+    bool ok = true;
+    for (int i = 0; i < 10; ++i) ok = ok && b.find(code(i)) == i;
+    for (int i = 0; i < 5; ++i) ok = ok && a.find("DH" + std::to_string(i)) == 100 + i;
+    CHECK(ok);
+    CHECK(a.size() == 5 && b.size() == 10);
+    // Chèn thêm sau swap, đủ nhiều để băm lại, rồi tìm lại mọi khóa.
+    for (int i = 10; i < 200; ++i) CHECK(b.insert(code(i), i));
+    for (int i = 5; i < 100; ++i) CHECK(a.insert("DH" + std::to_string(i), 100 + i));
+    ok = true;
+    for (int i = 0; i < 200; ++i) ok = ok && b.find(code(i)) == i;
+    for (int i = 0; i < 100; ++i) ok = ok && a.find("DH" + std::to_string(i)) == 100 + i;
+    CHECK(ok);
+    CHECK(a.find("SP1") == -1 && b.find("DH1") == -1);
+}
+
 int main() {
     testInsertFind();
     testDuplicate();
+    testDuplicateAtLoadLimit();
+    testEmptyKeyAndNegativeSlot();
     testRehash();
     testRealCodes();
     testCollisions();
     testSwap();
+    testSwapDifferentHash();
     return finish("hash_table");
 }

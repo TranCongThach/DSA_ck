@@ -21,7 +21,7 @@ call :one recent_list
 call :one engine %CORE%
 call :one random %CORE%
 call :one storage %STORE%
-call :one data_gen bench\data_gen.cpp
+call :one data_gen bench\data_gen.cpp %CORE%
 call :one menu src\ui\menu.cpp %CORE% %STORE%
 if "%FAILED%"=="0" (echo TAT CA TEST QUA) else (echo CO %FAILED% BO TEST LOI)
 if not "%FAILED%"=="0" exit /b 1

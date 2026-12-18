@@ -5,6 +5,7 @@
 #define HASH_TABLE_H
 
 #include <string>
+#include <utility>
 #include <vector>
 
 typedef unsigned (*HashFunction)(const std::string&);
@@ -38,8 +39,10 @@ public:
     HashTable(const HashTable&) = delete;
     HashTable& operator=(const HashTable&) = delete;
 
-    // Trả về false và không đổi gì nếu mã đã có.
+    // Trả về false và không đổi gì nếu mã đã có hoặc slot âm
+    // (-1 là giá trị "không tìm thấy" của find nên không được làm slot).
     bool insert(const std::string& key, int slot) {
+        if (slot < 0) return false;
         if (find(key) != -1) return false;
         if ((size_ + 1) * 4 > bucketCount() * 3) rehash(buckets_.size() * 2);
         const std::size_t b = bucketOf(key, buckets_.size());

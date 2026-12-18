@@ -9,7 +9,7 @@ Theo chú thích trong code, tìm và thêm đạt trung bình O(1), xấu nhấ
 1. `fnv1a(key)`: băm chuỗi thành số nguyên 32 bit để phân tán các mã gần giống nhau như `SP0001` và `SP0002`.
 2. `bucketOf(key, count)`: giữ điều kiện chỉ số ô luôn nằm trong `[0, count - 1]` bằng phép chia lấy dư.
 3. `find(key)`: đi dọc danh sách liên kết ở ô `bucketOf(key, buckets_.size())`, trả về `-1` nếu không thấy.
-4. `insert(key, slot)`: giữ tính duy nhất của khóa (trả `false` nếu `find(key) != -1`) và kích hoạt băm lại trước khi vượt tải.
+4. `insert(key, slot)`: từ chối `slot` âm (vì `-1` là giá trị "không tìm thấy" của `find`), giữ tính duy nhất của khóa (trả `false` nếu `find(key) != -1`) và kích hoạt băm lại trước khi vượt tải. Kiểm tra trùng phải nằm trước băm lại để chèn trùng không làm bảng nở ra.
 5. `rehash(newCount)`: nối lại toàn bộ nút cũ vào mảng `fresh` kích thước mới mà không cấp phát lại nút, giữ không mất khóa khi tăng ô.
 6. `longestChain()` và `swap(other)`: hỗ trợ đo độ dài chuỗi dài nhất và đổi nội dung hai bảng an toàn.
 
@@ -22,9 +22,12 @@ Khởi tạo `HashTable t(badHash)`: `buckets_` có 16 ô `nullptr`, `size_ = 0`
 4. `t.find("SP0")`: vào ô 7, qua `("SP1", 1)`, gặp `("SP0", 0)`, trả về `0`.
 
 ## 4. Bài tập tự sửa code
-1. Đổi điều kiện băm lại trong `insert` từ `* 4 > bucketCount() * 3` thành `size_ > bucketCount()`. Chạy `test_hash_table`: `testRehash` sẽ báo lỗi ở `CHECK(loadOk)`.
-2. Xóa dòng `if (find(key) != -1) return false;` trong `insert`. Chạy `test_hash_table`: `testDuplicate` và `testCollisions` sẽ báo lỗi vì mã trùng vẫn chèn được và làm tăng `size()`.
-3. Trong `rehash`, bỏ dòng `buckets_.swap(fresh);`. Chạy `test_hash_table`: `testRehash` sẽ báo lỗi vì các khóa trước khi mở rộng không còn tìm thấy.
+1. Đổi điều kiện băm lại trong `insert` từ `(size_ + 1) * 4 > bucketCount() * 3` thành `size_ > bucketCount()`. Chạy `test_hash_table`: `testRehash` báo lỗi ở `CHECK(loadOk)` (hệ số tải vượt 0,75), `testDuplicateAtLoadLimit` báo lỗi ở `CHECK(t.bucketCount() == 32)` vì bảng không mở rộng đúng lúc, và `testRealCodes` báo lỗi ở `CHECK(t.longestChain() == 5)` vì chuỗi dài hơn.
+2. Xóa dòng `if (find(key) != -1) return false;` trong `insert`. Chạy `test_hash_table`: `testDuplicate` báo lỗi ở cả ba `CHECK` (`!t.insert("DH1", 9)`, `find("DH1") == 5` vì nút mới nằm đầu chuỗi nên `find` trả về `9`, và `size() == 1`). `testDuplicateAtLoadLimit` và `testEmptyKeyAndNegativeSlot` cũng báo lỗi. `testCollisions` chỉ báo lỗi ở `CHECK(!t.insert(code(50), 1))`, vì test này không kiểm tra `size()`.
+3. Trong `rehash`, bỏ dòng `buckets_.swap(fresh);`. Chạy `test_hash_table`: bảng không bao giờ mở rộng thật nên `testRehash` báo lỗi ở `CHECK(loadOk)`, `CHECK(t.bucketCount() > before)` và `CHECK(allFound)` (các khóa đã chèn không còn tìm thấy), đồng thời `testCollisions`, `testRealCodes`, `testDuplicateAtLoadLimit` và `testSwapDifferentHash` cũng báo lỗi.
+4. Xóa dòng `if (slot < 0) return false;` trong `insert`. Chạy `test_hash_table`: `testEmptyKeyAndNegativeSlot` báo lỗi vì slot `-1` được nhận, `find("A")` trả về `-1` giống như không có mã.
+5. Đưa `rehash` lên trước dòng `if (find(key) != -1) return false;` trong `insert`. Chạy `test_hash_table`: `testDuplicateAtLoadLimit` báo lỗi ở `CHECK(t.bucketCount() == 16)` vì chèn trùng mà bảng vẫn mở rộng.
+6. Xóa dòng `std::swap(hash_, other.hash_);` trong `swap`. Chạy `test_hash_table`: `testSwapDifferentHash` báo lỗi ở `CHECK(ok)` vì mỗi bảng tra khóa bằng hàm băm của bảng kia.
 
 ## 5. Câu hỏi tự kiểm tra
 1. Vì sao `insert` kiểm tra `(size_ + 1) * 4 > bucketCount() * 3` thay vì dùng số thực `0.75`?
