@@ -10,7 +10,7 @@
 
 typedef unsigned (*HashFunction)(const std::string&);
 
-// FNV-1a 32 bit: trộn từng ký tự, nên SP0001 và SP0002 rơi vào ô khác xa nhau.
+// FNV-1a 32 bit: trộn từng ký tự, nên SP0000001 và SP0000002 rơi vào ô khác xa nhau.
 inline unsigned fnv1a(const std::string& key) {
     unsigned h = 2166136261u;
     for (std::size_t i = 0; i < key.size(); ++i) {

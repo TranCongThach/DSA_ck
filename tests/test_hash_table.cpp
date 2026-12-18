@@ -89,8 +89,12 @@ static void testRealCodes() {
             t.insert(prefixes[p] + std::string(7 - digits.size(), '0') + digits, i);
         }
         CHECK(t.size() == 100000);
+        CHECK(t.bucketCount() == 262144);  // hệ số tải 0,38, D3 dẫn số này
         CHECK(t.longestChain() == 5);
     }
+    HashTable small;  // mốc 10.000: 16.384 ô, hệ số tải 0,61
+    for (int i = 1; i <= 10000; ++i) small.insert("SP" + std::to_string(1000000 + i), i);
+    CHECK(small.bucketCount() == 16384);
 }
 
 static void testCollisions() {

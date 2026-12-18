@@ -6,8 +6,10 @@
 // - Chạy 5 tiến trình riêng, mỗi tiến trình lấy trung vị của 3 lượt, rồi lấy trung vị
 //   của 5 tiến trình. Vị trí dữ liệu trong RAM đổi theo từng lần chạy và có thể làm lệch
 //   hơn 20%; lặp lại trong cùng một tiến trình không thấy được độ lệch này.
-// - Tra cứu và hủy dùng hơn 130.000 truy vấn khác nhau. Nếu chỉ lặp vài nghìn mã
-//   thì chúng nằm sẵn trong cache và kết quả đẹp hơn thực tế.
+// - Tra cứu dùng 131.072 truy vấn chọn ngẫu nhiên (hạt giống SEED + 1), gồm khoảng
+//   17 nghìn mã khác nhau ở n = 10.000 và 82 nghìn ở n = 100.000. Hủy đơn thì mỗi vòng
+//   chọn ngẫu nhiên các mã không trùng nhau. Nếu chỉ lặp vài nghìn mã thì chúng nằm sẵn
+//   trong cache và kết quả đẹp hơn thực tế.
 // - Lấy đơn ra và hủy đơn làm n giảm dần. Mỗi vòng dựng lại đúng n đơn (không tính
 //   giờ) rồi chỉ lấy hoặc hủy nhiều nhất 1% số đơn, nên n thật luôn từ 99% đến 100%.
 // - MC2 quét: xáo lại mảng (không tính giờ) trước mỗi lần quét. Nếu quét mãi một mảng
