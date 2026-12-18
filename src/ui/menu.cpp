@@ -199,8 +199,6 @@ void printMenu(std::ostream& out) {
         << "11. Sản phẩm biến động gần đây\n"
         << "12. Đổi K\n"
         << "13. Lưu\n"
-        << "14. Xem k đơn kế tiếp\n"
-        << "15. Xem heap đơn chờ (4 tầng đầu)\n"
         << "0. Lưu và thoát\n"
         << "Chọn lệnh: ";
 }
@@ -327,74 +325,12 @@ bool handleFindOrder(const Engine& engine, std::istream& in, std::ostream& out) 
     return true;
 }
 
-const char* reasonLabel(int criterion) {
-    switch (criterion) {
-        case 1: return "mức khẩn cấp cao hơn";
-        case 2: return "cùng mức, hạn giao sớm hơn";
-        case 3: return "cùng mức và hạn giao, đặt sớm hơn";
-        case 4: return "trùng cả mức, hạn giao, giờ đặt; mã đơn nhỏ hơn";
-        default: return "";
-    }
-}
-
 void handleNextOrder(const Engine& engine, std::ostream& out) {
-    const std::vector<const Order*> two = engine.nextOrders(2);
-    if (two.empty()) {
+    const Order* ord = engine.nextOrder();
+    if (!ord) {
         out << "Không có đơn cần xử lý\n";
-        return;
-    }
-    printOrder(out, *two[0]);
-    if (two.size() == 2) {
-        out << "Đứng trước " << two[1]->id << " vì "
-            << reasonLabel(priorityReason(*two[0], *two[1])) << ".\n";
-    }
-}
-
-// Lệnh 14: xem k đơn kế tiếp mà không lấy đơn nào ra.
-bool handleNextOrders(const Engine& engine, std::istream& in, std::ostream& out) {
-    std::string kStr;
-    out << "Số đơn muốn xem: ";
-    if (!readLine(in, kStr)) return false;
-    int k = 0;
-    if (!parseInt(kStr, k) || k <= 0) {
-        out << "Giá trị không hợp lệ\n";
-        return true;
-    }
-    const std::vector<const Order*> list = engine.nextOrders(k);
-    if (list.empty()) {
-        out << "Không có đơn cần xử lý\n";
-        return true;
-    }
-    for (std::size_t i = 0; i < list.size(); ++i) {
-        out << (i + 1) << ". ";
-        printOrder(out, *list[i]);
-    }
-    if (static_cast<int>(list.size()) < k) {
-        out << "Chỉ có " << list.size() << " đơn đang chờ xử lý.\n";
-    }
-    return true;
-}
-
-// Lệnh 15: in 4 tầng đầu của heap theo vị trí trong mảng, để trace khi demo.
-void handleShowHeap(const Engine& engine, std::ostream& out) {
-    const std::vector<const Order*> nodes = engine.heapPrefix(15);
-    if (nodes.empty()) {
-        out << "Heap rỗng\n";
-        return;
-    }
-    int levelStart = 0;
-    for (int level = 0; levelStart < static_cast<int>(nodes.size()); ++level) {
-        out << "Tầng " << level << ":";
-        const int levelEnd = 2 * levelStart + 1;
-        for (int i = levelStart; i < levelEnd && i < static_cast<int>(nodes.size()); ++i) {
-            out << "  [" << i << "] " << nodes[i]->id << " (mức " << nodes[i]->urgency << ")";
-        }
-        out << "\n";
-        levelStart = levelEnd;
-    }
-    if (engine.pendingCount() > static_cast<int>(nodes.size())) {
-        out << "... còn " << engine.pendingCount() - static_cast<int>(nodes.size())
-            << " đơn ở các tầng dưới.\n";
+    } else {
+        printOrder(out, *ord);
     }
 }
 
@@ -554,8 +490,6 @@ void runMenu(Engine& engine, const std::string& dataDir, std::istream& in, std::
             case 11: handleRecentProducts(engine, out); break;
             case 12: ok = handleSetRecentLimit(engine, in, out); break;
             case 13: handleSave(engine, dataDir, out); break;
-            case 14: ok = handleNextOrders(engine, in, out); break;
-            case 15: handleShowHeap(engine, out); break;
             case 0:
                 if (handleSave(engine, dataDir, out)) return;
                 break;

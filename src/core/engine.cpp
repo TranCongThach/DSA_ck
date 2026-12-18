@@ -179,23 +179,6 @@ const Order* Engine::nextOrder() const {
     return slot == -1 ? nullptr : &orders_[slot];
 }
 
-std::vector<const Order*> Engine::nextOrders(int k) const {
-    const std::vector<int> slots = pending_.topK(k);
-    std::vector<const Order*> result;
-    for (std::size_t i = 0; i < slots.size(); ++i) result.push_back(&orders_[slots[i]]);
-    return result;
-}
-
-std::vector<const Order*> Engine::heapPrefix(int n) const {
-    std::vector<const Order*> result;
-    for (int i = 0; i < n && i < pending_.size(); ++i) result.push_back(&orders_[pending_.slotAt(i)]);
-    return result;
-}
-
-int priorityReason(const Order& a, const Order& b) {
-    return decidingCriterion(keyOf(a), keyOf(b));
-}
-
 // ---------- R1, R2 ----------
 
 Status Engine::changeUrgency(const std::string& id, int urgency) {
