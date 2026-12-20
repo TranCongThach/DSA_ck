@@ -1,0 +1,7 @@
+Thoi diem do: 2026-12-20 15:29
+Trinh bien dich: g++ 6.3.0, 32 bit
+Lenh bien dich: g++ -std=c++14 -O2 -Wall -Wextra
+Seed: 20261217, 5 tien trinh x 3 luot, moi luot toi thieu 100 ms, lay trung vi
+CPU: 13th Gen Intel(R) Core(TM) i7-13620H
+Ghim vao nhan logic so 2: co
+RAM: 16155 MB

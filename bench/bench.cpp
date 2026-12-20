@@ -1,5 +1,5 @@
 // Đo MC1, MC2, R2 và bước nạp dữ liệu, so với cách quét tuyến tính.
-// Cách chạy: bench.exe <thư mục kết quả>. Ghi ket_qua.csv và moi_truong.txt.
+// Cách chạy: bench.exe <thư mục kết quả> [--ba-moc]. Ghi ket_qua.csv và moi_truong.txt.
 //
 // Cách đo: mỗi lượt lặp thao tác đến khi đủ ít nhất 100 ms rồi chia trung bình,
 // vì một thao tác ngắn hơn nhiều so với độ phân giải đồng hồ.
@@ -333,7 +333,8 @@ static bool mergeResults(const std::vector<std::string>& parts, const std::strin
 }
 
 // bench <thư mục>            chạy PROCESSES tiến trình con rồi gộp
-// bench --mot-lan <file csv>  một tiến trình con
+// bench <thư mục> --ba-moc   như trên nhưng đo thêm n = 1.000, ghi ra hai file *_ba_moc riêng
+// bench --mot-lan <file csv> [--ba-moc]  một tiến trình con
 int main(int argc, char** argv) {
     if (argc > 2 && std::string(argv[1]) == "--mot-lan") {
         g_csv.open(argv[2]);
@@ -342,12 +343,15 @@ int main(int argc, char** argv) {
 #ifdef _WIN32
         if (!pinToOneCpu()) return 1;
 #endif
+        if (argc > 3 && std::string(argv[3]) == "--ba-moc") benchSize(1000);
         benchSize(10000);
         benchSize(100000);
         return 0;
     }
 
     const std::string dir = argc > 1 ? argv[1] : "bench/results";
+    const bool threeSizes = argc > 2 && std::string(argv[2]) == "--ba-moc";
+    const std::string suffix = threeSizes ? "_ba_moc" : "";
     bool pinned = false;
 #ifdef _WIN32
     pinned = true;  // tiến trình con báo lỗi nếu không ghim được
@@ -358,17 +362,18 @@ int main(int argc, char** argv) {
         std::cout << "--- Tien trinh " << p << "/" << PROCESSES << std::endl;
         parts.push_back(dir + "/tam_" + std::to_string(p) + ".csv");
         std::string command = "\"" + std::string(argv[0]) + "\" --mot-lan \"" + parts.back() + "\"";
+        if (threeSizes) command += " --ba-moc";
 #ifdef _WIN32
         command = "\"" + command + "\"";  // cmd bỏ cặp nháy ngoài cùng
 #endif
         ok = std::system(command.c_str()) == 0;
     }
-    ok = ok && mergeResults(parts, dir + "/ket_qua.csv");
+    ok = ok && mergeResults(parts, dir + "/ket_qua" + suffix + ".csv");
     for (std::size_t p = 0; p < parts.size(); ++p) std::remove(parts[p].c_str());
     if (!ok) {
-        std::cerr << "Do khong thanh cong, ket_qua.csv khong duoc cap nhat\n";
+        std::cerr << "Do khong thanh cong, file ket qua khong duoc cap nhat\n";
         return 1;
     }
-    writeEnvironment(dir + "/moi_truong.txt", pinned);
+    writeEnvironment(dir + "/moi_truong" + suffix + ".txt", pinned);
     return 0;
 }

@@ -1,3 +1,4 @@
+#include <climits>
 #include <string>
 #include "../src/core/hash_table.h"
 #include "check.h"
@@ -139,6 +140,35 @@ static void testSwapDifferentHash() {
     CHECK(a.find("SP1") == -1 && b.find("DH1") == -1);
 }
 
+// So với giá trị chuẩn đã công bố của FNV-1a 32 bit. Các test khác vẫn qua nếu hàm băm
+// bị sửa sai mà vẫn rải đều, nên phải kiểm trực tiếp.
+static void testFnv1aKnownValues() {
+    CHECK(fnv1a("") == 0x811c9dc5u);
+    CHECK(fnv1a("a") == 0xe40c292cu);
+    CHECK(fnv1a("foobar") == 0xbf9cf968u);
+    // Byte 0xFF phải được hiểu là 255, không phải -1.
+    const char highByte[] = {'A', '\xFF', 'B'};
+    CHECK(fnv1a(std::string(highByte, 3)) == 0x5ca1e751u);
+}
+
+// std::string được phép chứa byte 0: băm và so sánh phải xét cả phần đứng sau nó.
+static void testKeyWithZeroByte() {
+    const char raw[] = {'A', '\0', 'B'};
+    const std::string key(raw, 3);
+    CHECK(fnv1a(key) == 0x941dd992u);
+    HashTable t;
+    CHECK(t.insert("A", 1));
+    CHECK(t.insert(key, 2));
+    CHECK(t.find("A") == 1);
+    CHECK(t.find(key) == 2);
+}
+
+static void testMaxSlot() {
+    HashTable t;
+    CHECK(t.insert("SP001", INT_MAX));
+    CHECK(t.find("SP001") == INT_MAX);
+}
+
 int main() {
     testInsertFind();
     testDuplicate();
@@ -149,5 +179,8 @@ int main() {
     testCollisions();
     testSwap();
     testSwapDifferentHash();
+    testFnv1aKnownValues();
+    testKeyWithZeroByte();
+    testMaxSlot();
     return finish("hash_table");
 }
