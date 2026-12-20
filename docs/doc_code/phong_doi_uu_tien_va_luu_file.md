@@ -28,6 +28,8 @@ Ban đầu: `items_ = [(0,2,100), (1,2,101), (2,2,102), (3,2,103), (4,2,104), (5
 1. Trong `Engine::changeUrgency`, bỏ kiểm tra `if (order.state != OrderState::Pending) return Status::NotAllowed;`. Chạy `test_engine`: kiểm tra E18 (đổi mức đơn `WaitingStock`) sẽ báo lỗi.
 2. Trong `loadState`, đọc thẳng vào `state` thay vì biến `tmp`. Chạy `test_storage`: mục 9 (`state không đổi sau khi Failed`) sẽ báo lỗi.
 3. Trong `saveState`, bỏ bước tạo `.bak` và ghi đè trực tiếp lên `finalPaths[i]`. Chạy `test_storage`: mục 11 (giả lập file bị khóa) sẽ báo lỗi.
+4. Trong `IndexedHeap::update`, xóa dòng `siftDown(i);` trong `restore(i)`. Chạy `test_indexed_heap`: `testUpdate` và `testUpdateEdgeCases` sẽ báo lỗi khi hạ mức khẩn cấp của một đơn.
+5. Trong `saveState`, bỏ kiểm tra `validateCsvFields(state, error)`. Chạy `test_storage`: mục 17 (từ chối chuỗi chứa dấu phẩy hoặc xuống dòng) sẽ báo lỗi vì dữ liệu hỏng bị ghi ra đĩa.
 
 ## 5. Câu hỏi tự kiểm tra
 1. Khi hạ `urgency` của một đơn, `restore(i)` sẽ đưa phần tử đi hướng nào trong heap?

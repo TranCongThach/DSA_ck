@@ -131,5 +131,31 @@ int main(int argc, char* argv[]) {
         CHECK(eng.orderCount() == 1);
     }
 
+    // 6. R1 qua menu (lệnh 7): đổi mức khẩn cấp, kiểm tra đơn kế tiếp, lưu rồi nạp lại
+    {
+        Engine eng;
+        std::istringstream in(
+            "1\nP1\nSua\n"
+            "2\nP1\n20\n"
+            "4\nO1\n2099-01-01 10:00\n2\nP1 2\n\n"
+            "4\nO2\n2099-01-01 12:00\n1\nP1 2\n\n"
+            "7\nO2\n3\n"
+            "6\n"
+            "0\n");
+        std::ostringstream out;
+        runMenu(eng, tempDir, in, out);
+
+        CHECK(eng.nextOrder() != nullptr && eng.nextOrder()->id == "O2");
+        CHECK(eng.findOrder("O2")->urgency == 3);
+
+        SystemState loaded;
+        std::string err;
+        CHECK(loadState(tempDir, loaded, err) == LoadResult::Loaded);
+        Engine eng2;
+        CHECK(eng2.importState(loaded, err));
+        CHECK(eng2.nextOrder() != nullptr && eng2.nextOrder()->id == "O2");
+        CHECK(eng2.findOrder("O2")->urgency == 3);
+    }
+
     return finish("menu");
 }

@@ -117,6 +117,31 @@ static void testChangeUrgency() {
     CHECK(stateOf(e, "DH003") == OrderState::WaitingStock);
     CHECK(e.changeUrgency("DH003", 3) == Status::NotAllowed);  // E18
     CHECK(e.findOrder("DH003")->urgency == 1 && e.nextOrder() == nullptr);
+
+    // Sau khi nhập thêm hàng và retryOrder thành Pending thì đổi mức được ngay.
+    CHECK(e.restock("SP001", 1000, NOW + 1) == Status::Ok);
+    CHECK(e.retryOrder("DH003") == Status::Ok);
+    CHECK(e.placeOrder("DH004", Lines{line("SP001", 2)}, NOW, DUE - 100, 2) == Status::Ok);
+    CHECK(nextId(e) == "DH004");
+    const std::string recentBefore = recentIds(e);
+    const long long onHandBefore = e.findProduct("SP001")->onHand;
+    const long long reservedBefore = e.findProduct("SP001")->reserved;
+    CHECK(e.changeUrgency("DH003", 3) == Status::Ok);
+    CHECK(nextId(e) == "DH003");
+    // Đổi mức không làm thay đổi tồn kho, hàng đã giữ hay danh sách R3.
+    CHECK(quantities(e, "SP001", onHandBefore, reservedBefore));
+    CHECK(recentIds(e) == recentBefore);
+    // Hạ DH003 xuống mức 2: cùng mức với DH004 nhưng hạn muộn hơn nên DH004 lên đầu.
+    CHECK(e.changeUrgency("DH003", 2) == Status::Ok);
+    CHECK(nextId(e) == "DH004");
+    // Đổi mức không hợp lệ cho mã không tồn tại vẫn trả InvalidInput.
+    CHECK(e.changeUrgency("DH999", -1) == Status::InvalidInput);
+    // Trạng thái sau đổi mức phải giữ nguyên khi exportState -> importState.
+    Engine reloaded;
+    std::string err;
+    CHECK(reloaded.importState(e.exportState(), err));
+    CHECK(reloaded.findOrder("DH003")->urgency == 2);
+    CHECK(nextId(reloaded) == "DH004");
 }
 
 static void testCancel() {

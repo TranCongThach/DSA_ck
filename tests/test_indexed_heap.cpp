@@ -100,6 +100,47 @@ static void testUpdate() {
     CHECK(drain(h) == expected);
 }
 
+static void testUpdateEdgeCases() {
+    // Heap 1 phần tử: cập nhật vẫn hợp lệ.
+    IndexedHeap single;
+    CHECK(single.push(2, key(2, 100, 10, "DH1")));
+    CHECK(single.update(2, key(1, 200, 20, "DH1")));
+    CHECK(single.isValid() && single.top() == 2 && single.size() == 1);
+
+    // Từ chối slot âm, ngoài phạm vi và slot đã bị xóa.
+    CHECK(!single.update(-1, key(3, 100, 0, "X")));
+    CHECK(!single.update(999, key(3, 100, 0, "X")));
+    CHECK(single.remove(2));
+    CHECK(!single.update(2, key(3, 100, 0, "X")));
+    CHECK(single.size() == 0 && single.isValid());
+
+    // Nút nằm giữa cây (không phải gốc, không phải lá): đi lên nửa chừng và đi xuống chọn con ưu tiên hơn.
+    IndexedHeap h;
+    // Cây ban đầu: gốc 0(3,100), con 1(2,200), 2(2,300), cháu của 1: 3(2,250), 4(2,220)
+    CHECK(h.push(0, key(3, 100, 0, "DH0")));
+    CHECK(h.push(1, key(2, 200, 0, "DH1")));
+    CHECK(h.push(2, key(2, 300, 0, "DH2")));
+    CHECK(h.push(3, key(2, 250, 0, "DH3")));
+    CHECK(h.push(4, key(2, 220, 0, "DH4")));
+    CHECK(h.isValid() && h.top() == 0);
+
+    // Hạ nút giữa 1 xuống mức 1: phải đi xuống chọn con phải 4 (hạn 220 < 250) lên thay.
+    CHECK(h.update(1, key(1, 200, 0, "DH1")));
+    CHECK(h.isValid() && h.top() == 0);
+    // Nâng slot 3 cùng mức 3 nhưng hạn muộn hơn gốc 0 (150 > 100): đi lên nửa chừng, không vượt gốc 0.
+    CHECK(h.update(3, key(3, 150, 0, "DH3")));
+    CHECK(h.isValid() && h.top() == 0);
+    // Đổi tiêu chí phụ (deadline) khi giữ nguyên urgency = 3 để slot 3 vượt gốc 0.
+    CHECK(h.update(3, key(3, 90, 0, "DH3")));
+    CHECK(h.isValid() && h.top() == 3);
+
+    // Kiểm tra bảng vị trí khớp hoàn toàn sau nhiều lần update bằng cách xóa một phần tử giữa rồi rút hết.
+    CHECK(h.remove(4));
+    CHECK(h.isValid());
+    const std::vector<int> expected = {3, 0, 2, 1};
+    CHECK(drain(h) == expected);
+}
+
 static void testBuild() {
     std::vector<HeapItem> items;
     for (int i = 0; i < 1000; ++i) {
@@ -133,6 +174,7 @@ int main() {
     testRemoveMovesUp();
     testRemoveMovesDown();
     testUpdate();
+    testUpdateEdgeCases();
     testBuild();
     return finish("indexed_heap");
 }

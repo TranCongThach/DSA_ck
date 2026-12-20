@@ -279,5 +279,84 @@ int main(int argc, char* argv[]) {
         CHECK(loadState(dir, back, err) == LoadResult::Loaded && err.empty());
     }
 
+    // 14. Lưu và nạp trạng thái rỗng (chưa có sản phẩm, đơn hàng, danh sách gần đây)
+    {
+        removeAllFour(dir);
+        SystemState emptyState;
+        emptyState.recentLimit = 10;
+        CHECK(saveState(dir, emptyState, err));
+        CHECK(err.empty());
+        SystemState loadedEmpty = makeSampleState();
+        CHECK(loadState(dir, loadedEmpty, err) == LoadResult::Loaded);
+        CHECK(err.empty());
+        CHECK(loadedEmpty.products.empty() && loadedEmpty.orders.empty());
+        CHECK(loadedEmpty.items.empty() && loadedEmpty.recentProductIds.empty());
+        CHECK(loadedEmpty.recentLimit == 10);
+    }
+
+    // 15. Lưu và nạp đủ cả 4 trạng thái đơn (WaitingStock, Pending, Completed, Cancelled)
+    {
+        SystemState allStates;
+        allStates.recentLimit = 3;
+        Product p;
+        p.id = "P1"; p.name = "SP mau"; p.onHand = 50; p.reserved = 5; p.lastChange = 202612180800LL;
+        allStates.products.push_back(p);
+        const OrderState states[4] = {
+            OrderState::WaitingStock, OrderState::Pending,
+            OrderState::Completed, OrderState::Cancelled
+        };
+        for (int i = 0; i < 4; ++i) {
+            Order o;
+            o.id = std::string("O") + std::to_string(i + 1);
+            o.placedAt = 202612180800LL + i;
+            o.deadline = 202612190800LL + i;
+            o.urgency = (i % 3) + 1;
+            o.state = states[i];
+            allStates.orders.push_back(o);
+        }
+        CHECK(saveState(dir, allStates, err));
+        SystemState back;
+        CHECK(loadState(dir, back, err) == LoadResult::Loaded && back.orders.size() == 4);
+        for (int i = 0; i < 4; ++i) {
+            CHECK(back.orders[i].state == states[i]);
+            CHECK(back.orders[i].urgency == (i % 3) + 1);
+        }
+    }
+
+    // 16. state âm (-1) và urgency tràn phạm vi int -> Failed
+    {
+        writeValidFour(dir);
+        writeRaw(dir, "orders.csv",
+                 "order_id,placed_at,deadline,urgency,state\n"
+                 "O1,202601011000,202601021000,2,-1\n");
+        SystemState sNegState;
+        CHECK(loadState(dir, sNegState, err) == LoadResult::Failed);
+        CHECK(err.find("orders.csv:2:") == 0);
+
+        writeValidFour(dir);
+        writeRaw(dir, "orders.csv",
+                 "order_id,placed_at,deadline,urgency,state\n"
+                 "O1,202601011000,202601021000,2147483648,1\n");
+        SystemState sBigUrg;
+        CHECK(loadState(dir, sBigUrg, err) == LoadResult::Failed);
+        CHECK(err.find("orders.csv:2:") == 0);
+    }
+
+    // 17. saveState từ chối chuỗi chứa dấu phẩy hoặc xuống dòng và giữ nguyên dữ liệu cũ trên đĩa
+    {
+        writeValidFour(dir);
+        SystemState badComma = makeSampleState();
+        badComma.products[0].name = "Sua, co dau phay";
+        CHECK(!saveState(dir, badComma, err) && !err.empty());
+
+        SystemState badNewline = makeSampleState();
+        badNewline.orders[0].id = "O1\nO2";
+        CHECK(!saveState(dir, badNewline, err) && !err.empty());
+
+        SystemState intact;
+        CHECK(loadState(dir, intact, err) == LoadResult::Loaded);
+        CHECK(intact.products.size() == 1 && intact.products[0].id == "P1");
+    }
+
     return finish("storage");
 }

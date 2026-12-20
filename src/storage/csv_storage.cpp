@@ -299,6 +299,45 @@ bool writeTextFile(const std::string& path, const std::string& content, std::str
     return true;
 }
 
+// Kiểm tra chuỗi không chứa ký tự phá cấu trúc CSV (dấu phẩy, xuống dòng, ký tự null).
+bool isSafeCsvField(const std::string& s) {
+    for (std::size_t i = 0; i < s.size(); ++i) {
+        const char c = s[i];
+        if (c == ',' || c == '\r' || c == '\n' || c == '\0') {
+            return false;
+        }
+    }
+    return true;
+}
+
+bool validateCsvFields(const SystemState& state, std::string& error) {
+    for (std::size_t i = 0; i < state.products.size(); ++i) {
+        if (!isSafeCsvField(state.products[i].id) || !isSafeCsvField(state.products[i].name)) {
+            error = "dữ liệu sản phẩm chứa ký tự không hợp lệ cho CSV";
+            return false;
+        }
+    }
+    for (std::size_t i = 0; i < state.orders.size(); ++i) {
+        if (!isSafeCsvField(state.orders[i].id)) {
+            error = "mã đơn hàng chứa ký tự không hợp lệ cho CSV";
+            return false;
+        }
+    }
+    for (std::size_t i = 0; i < state.items.size(); ++i) {
+        if (!isSafeCsvField(state.items[i].orderId) || !isSafeCsvField(state.items[i].productId)) {
+            error = "dòng đơn hàng chứa ký tự không hợp lệ cho CSV";
+            return false;
+        }
+    }
+    for (std::size_t i = 0; i < state.recentProductIds.size(); ++i) {
+        if (!isSafeCsvField(state.recentProductIds[i])) {
+            error = "danh sách gần đây chứa ký tự không hợp lệ cho CSV";
+            return false;
+        }
+    }
+    return true;
+}
+
 }  // namespace
 
 LoadResult loadState(const std::string& dir, SystemState& state, std::string& error) {
@@ -343,6 +382,9 @@ LoadResult loadState(const std::string& dir, SystemState& state, std::string& er
 }
 
 bool saveState(const std::string& dir, const SystemState& state, std::string& error) {
+    if (!validateCsvFields(state, error)) {
+        return false;
+    }
     const char* const* names = FILE_NAMES;
     std::string contents[4];
 

@@ -187,6 +187,7 @@ Status Engine::changeUrgency(const std::string& id, int urgency) {
     if (slot == -1) return Status::NotFound;
     Order& order = orders_[slot];
     if (order.state != OrderState::Pending) return Status::NotAllowed;
+    if (order.urgency == urgency) return Status::Ok;
     order.urgency = urgency;
     pending_.update(slot, keyOf(order));
     return Status::Ok;
