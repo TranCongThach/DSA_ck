@@ -6,6 +6,7 @@
 // lặp 200 lần với hạt giống cố định, đếm xem ô đông nhất có bao nhiêu mã.
 #include "../src/core/hash_table.h"
 
+#include <algorithm>
 #include <iostream>
 #include <map>
 #include <random>

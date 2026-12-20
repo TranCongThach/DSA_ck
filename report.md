@@ -1,6 +1,6 @@
 # Đã làm gì và vì sao
 
-Cập nhật 17/12/2026. Bản code đầu do AI (Claude, Antigravity) viết. File này để cả nhóm nắm lý do của từng lựa chọn, **không thay cho D3**: phần biện minh trong D3 mỗi người tự viết.
+Cập nhật 21/12/2026. Bản code đầu do AI (Claude, Antigravity) viết. File này để cả nhóm nắm lý do của từng lựa chọn, **không thay cho D3**: phần biện minh trong D3 mỗi người tự viết.
 
 ## 1. Tình trạng
 
@@ -9,9 +9,9 @@ Cập nhật 17/12/2026. Bản code đầu do AI (Claude, Antigravity) viết. F
 | MC1, MC2, R1, R2, R3 | Chạy được, có test |
 | Trường hợp biên E01-E22 | Có test, trừ phần K không phải số nguyên (E12) được chặn ở menu |
 | Lưu và nạp CSV, menu | Chạy được |
-| Đo hiệu năng ở 10.000 và 100.000 | Đã đo, số thật ở `bench/results/` |
-| D3 | Có bản nháp `docs/D3/D3.docx`. Còn trống: MSSV, 5 ô biện minh cá nhân, xác nhận quy mô của giảng viên |
-| D1, D6, D7, buổi tập bảo vệ | **Chưa làm** |
+| Đo hiệu năng ở 10.000 và 100.000 | Đã đo, số thật ở `bench/results/`. Có thêm một lần đo bổ sung từ mốc 1.000 |
+| D3 | `docs/D3/D3.docx`. Đã có MSSV và 4 trong 5 ô biện minh cá nhân, còn ô R2 |
+| D1, D6, D7 | Nằm trong hồ sơ cá nhân của từng người, không để trong repo này |
 
 ## 2. Các quyết định
 
@@ -23,7 +23,7 @@ Cập nhật 17/12/2026. Bản code đầu do AI (Claude, Antigravity) viết. F
 | Không sắp xếp dữ liệu khi nạp | Bảng băm không cần thứ tự; heap dựng từ mảng trong O(n), rẻ hơn sắp xếp | Merge sort rồi tìm nhị phân | Có yêu cầu duyệt theo thứ tự |
 | 3 mức khẩn cấp: Thường, Gấp, Khẩn cấp | D2 chỉ nêu ví dụ hai mức; ba mức đủ để nhân viên nâng hoặc hạ dần | Thang điểm tự do: mỗi người chấm một kiểu | Cửa hàng có quy định mức riêng |
 | MC2 xét lần lượt: mức khẩn cấp cao hơn, hạn sớm hơn, đặt sớm hơn, mã nhỏ hơn | Giữ quy tắc của D2; mã là duy nhất nên không bao giờ hòa | Xét hạn giao trước: R1 chỉ còn tác dụng giữa các đơn trùng hạn | Đơn khẩn cấp vào liên tục làm đơn Thường chờ lâu; khi đó nhân viên phải nâng mức bằng R1 |
-| Đo ở 10.000 và 100.000 | Đúng D2 và mức tối thiểu ở mục 5.3 của đề; cách nhau 10 lần nên phân biệt được O(n) với O(1), O(log n) | Một mốc duy nhất: không thấy được tốc độ tăng | Giảng viên yêu cầu quy mô khác |
+| Đo ở 10.000 và 100.000 | Đúng D2 và mức tối thiểu ở mục 5.3 của đề; cách nhau 10 lần nên phân biệt được O(n) với O(1), O(log n) | Một mốc duy nhất: không thấy được tốc độ tăng | Kho thật lớn hơn 100.000 bản ghi nhiều lần: phải đo lại ở mốc lớn hơn |
 | Gộp dòng trùng sản phẩm trong một đơn | Kho còn 5, hai dòng mỗi dòng 3 đều qua nếu kiểm tra riêng, tổng lại là 6 | Từ chối đơn: bắt nhân viên nhập lại | |
 | Nhập kho không tự giữ hàng cho đơn chờ | D2 mục 6.1 để nhân viên chọn đơn cần kiểm tra lại | Tự giữ theo thứ tự chờ | Muốn tự động hóa thì cần thêm yêu cầu mới |
 | Thời gian chính xác đến phút | Khớp dữ liệu trong D2 | Thêm giây | Nhiều đơn cùng phút, cùng mức, cùng hạn: khi đó xét theo mã đơn, không theo thứ tự đặt |
@@ -49,7 +49,7 @@ Intel Core i7-13620H, RAM 16 GB, g++ 6.3.0 32 bit, `-O2`. Trung vị của 5 ti�
 | R2 hủy đơn theo mã | bảng băm + heap | 227 ns | 382 ns | 1,7 lần |
 | | quét | 38,4 µs | 330,4 µs | 8,6 lần |
 
-Biểu đồ: `bench/results/bieu_do.png`.
+Biểu đồ: `bench/results/bieu_do.png`. Lần đo bổ sung ở ba mốc 1.000, 10.000 và 100.000 nằm ở `bench/results/ket_qua_ba_moc.csv`.
 
 **Đọc kết quả:**
 - Dữ liệu tăng 10 lần, quét tuyến tính tăng 8,6 đến 11,1 lần, đúng với O(n). Bảng băm gần như không đổi, đúng với O(1) trung bình.
@@ -73,7 +73,8 @@ Sửa điểm đầu làm heap trông lợi hơn ở mốc 10.000 (48 lần thay
 ## 4. Kiểm tra thế nào
 
 - 8 bộ test, gồm 30.000 thao tác ngẫu nhiên so với một mô hình viết riêng chỉ dùng cách quét.
-- Cố ý cài 14 lỗi vào bản sao của phần lõi: bộ test bắt được cả 14.
+- Ngày 17/12, cố ý cài 14 lỗi vào bản sao của phần lõi: bộ test bắt được cả 14.
+- Ngày 18/12 và 20/12, cài thêm 15 rồi 12 lỗi vào riêng bảng băm: test bắt 11 và 8. Các lỗi lọt làm chương trình chạy sai nay đều có test. Lỗi quên giải phóng nút thì test vẫn chưa bắt được, vì bộ test không đo bộ nhớ.
 - Một agent AI khác soát lại toàn bộ, nêu 10 điểm. 9 điểm đã sửa; điểm còn lại (thời gian theo phút) giữ nguyên và ghi rõ ở mục 2.
 
 Các lỗi đáng kể đã tìm ra và sửa:
@@ -90,7 +91,7 @@ Các lỗi đáng kể đã tìm ra và sửa:
 
 ## 5. Việc tiếp theo của nhóm
 
-1. Cả 5 máy chạy `.\build.bat test` và báo kết quả.
-2. Hỏi giảng viên: mốc 10.000 và 100.000 có được không, nháp D3 nộp ngày nào.
-3. Mỗi người đọc tài liệu của mình trong `docs/doc_code/`, trace tay, làm 3 bài tập sửa code.
-4. Tự viết ô "Biện minh cá nhân" của mình trong D3. Lịch từng ngày ở `docs/PHAN_CONG.md`.
+1. Chạy `.\build.bat test` trên máy sẽ demo và trên máy của từng người.
+2. Viết ô biện minh R2 trong D3, rồi sửa lại dòng D3 ở mục 1.
+3. Mỗi người trace tay và tự sửa code phần mình theo `docs/doc_code/`.
+4. Tập demo và vấn đáp, nộp trước 18:00 ngày 23/12. Lịch từng ngày ở `docs/PHAN_CONG.md`.

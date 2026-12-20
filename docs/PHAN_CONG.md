@@ -26,7 +26,7 @@ Bản code đầu do Claude và Antigravity viết ngày 17/12. Vấn đáp khô
 
 | Ngày | Việc | Xong khi |
 |---|---|---|
-| **T5 17/12 (tối)** | Họp 30 phút. Bảo tạo repo, đưa bản code đầu lên với ghi chú rõ là AI viết. Nhắn giảng viên xác nhận mốc đo. Kiểm tra đủ 5 bài D1. | Cả nhóm clone được, `.\build.bat test` chạy qua trên máy mình |
+| **T5 17/12 (tối)** | Họp 30 phút. Bảo tạo repo, đưa bản code đầu lên với ghi chú rõ là AI viết. Kiểm tra đủ 5 bài D1. | Cả nhóm clone được, `.\build.bat test` chạy qua trên máy mình |
 | **T6 18/12** | Đọc phần của mình theo `docs/doc_code/`, trace tay ví dụ. Tự viết phân tích thao tác và Q1-Q4. | Giải thích được từng hàm cho người review nghe |
 | **T7 19/12** | Làm 3 bài tập tự sửa code. Thay đổi nào tốt hơn bản cũ thì giữ lại và commit bằng tài khoản của mình. | Nháp D3 phần mình |
 | **CN 20/12** | Tự thêm ít nhất 2 test cho phần mình. Họp chọn một đoạn code làm AI-audit. | Test qua hết. 22:00 khóa tính năng |
@@ -34,7 +34,7 @@ Bản code đầu do Claude và Antigravity viết ngày 17/12. Vấn đáp khô
 | **T3 22/12** | Hoàn thiện Word và D7. Tập demo và vấn đáp lần 1. Clone sang thư mục mới, build lại. | Bản Word gần cuối |
 | **T4 23/12** | Sửa lỗi nhỏ, tập lần 2, đánh giá chéo, đóng gói D9. | Nộp trước 18:00 |
 
-Họp nhanh 15 phút lúc 21:00 mỗi ngày. Mỗi buổi ghi 3 đến 5 dòng vào `docs/bien_ban.md`.
+Họp nhanh 15 phút lúc 21:00 mỗi ngày. Mỗi buổi ghi lại 3 đến 5 dòng biên bản.
 
 ## 4. Nếu trễ thì cắt
 
@@ -54,7 +54,7 @@ Không được cắt: MC1, MC2, R1-R3, test, phép đo MC1 và MC2 ở hai mố
 ## 6. Quy tắc Git và AI
 
 - Mỗi người commit bằng tài khoản của mình, làm trên nhánh riêng, người review duyệt rồi mới merge.
-- Gặp lỗi thật thì ghi ngay vào `docs/nhat_ky_debug.md`: hiện tượng, nguyên nhân, cách sửa. Không viết bù về sau.
+- Gặp lỗi thật thì ghi ngay vào nhật ký debug của mình (D5): hiện tượng, nguyên nhân, cách sửa. Không viết bù về sau.
 - D1, D6, D7 và phần biện minh trong D3 tự viết.
 - Thiết kế, phân công và bản code đầu do AI viết. Mỗi người khai đúng như vậy trong D7, kèm cách mình đã kiểm chứng. Không ghi là tự viết.
 - Commit đầu tiên ghi rõ code do AI tạo. Commit sau của từng người chỉ gồm phần người đó tự sửa.
@@ -88,6 +88,3 @@ Không được cắt: MC1, MC2, R1-R3, test, phép đo MC1 và MC2 ở hai mố
 
 **Bảo**
 > Bảo giữ R2, engine.cpp và phần xung đột yêu cầu. Mai đọc docs/doc_code/bao_engine.md, trace tay lúc hủy đơn ở giữa heap, rồi tự viết Q1-Q4 của R2. Lo thêm repo và duyệt merge. Review phần lưu file và update của Phong.
-
-**Gửi giảng viên**
-> Dạ em chào thầy, nhóm em làm đề tài kho hàng và xử lý đơn hàng thương mại điện tử. Nhóm em dự kiến đo hiệu năng ở hai mốc 10.000 và 100.000 bản ghi: MC1 tính theo số sản phẩm và số đơn được tra cứu, MC2 tính theo số đơn đủ điều kiện chờ xử lý. Thầy xem giúp em mức này đã phù hợp chưa ạ. Em cảm ơn thầy.
