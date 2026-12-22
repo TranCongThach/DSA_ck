@@ -1,3 +1,4 @@
+#include <climits>
 #include <string>
 #include <vector>
 #include "../src/core/indexed_heap.h"
@@ -167,6 +168,57 @@ static void testBuild() {
     CHECK(h.size() == 1 && h.top() == 1 && h.isValid());  // và giữ nguyên
 }
 
+static void testBuildNegativeSlot() {
+    IndexedHeap h;
+    CHECK(h.push(4, simple(10)));
+    CHECK(h.push(7, simple(5)));
+    CHECK(!h.build({{2, simple(1)}, {-1, simple(2)}}));
+    CHECK(h.isValid() && h.size() == 2 && !h.contains(2));
+    const std::vector<int> expected = {7, 4};
+    CHECK(drain(h) == expected);
+}
+
+// Khi nạp kho, chỉ các đơn đang chờ xử lý vào heap nên slot có thể cách xa nhau.
+static void testBuildSparseSlots() {
+    IndexedHeap h;
+    CHECK(h.build({{10000, simple(9)}, {0, simple(3)}, {42, simple(6)}}));
+    CHECK(h.isValid() && h.top() == 0);
+    CHECK(!h.contains(1) && !h.contains(9999));
+    CHECK(h.remove(10000));
+    CHECK(h.push(10000, simple(1)));
+    CHECK(h.isValid() && h.top() == 10000);
+    const std::vector<int> expected = {10000, 0, 42};
+    CHECK(drain(h) == expected);
+}
+
+static void testRemoveLastElement() {
+    IndexedHeap h;
+    CHECK(h.build({{5, simple(1)}, {8, simple(2)}, {3, simple(3)}}));
+    CHECK(h.remove(3));
+    CHECK(!h.contains(3) && !h.remove(3));
+    CHECK(h.isValid() && h.size() == 2 && h.top() == 5);
+    const std::vector<int> expected = {5, 8};
+    CHECK(drain(h) == expected);
+}
+
+static void testPriorityTieBreak() {
+    IndexedHeap h;
+    // Cùng mức, hạn và giờ đặt. Thứ tự mã khác cả thứ tự thêm lẫn thứ tự slot.
+    CHECK(h.push(1, key(3, 1400, 830, "DH003")));
+    CHECK(h.push(7, key(3, 1400, 830, "DH001")));
+    CHECK(h.push(4, key(3, 1400, 830, "DH002")));
+    const std::vector<int> expected = {7, 4, 1};
+    CHECK(drain(h) == expected);
+}
+
+static void testSlotLimit() {
+    IndexedHeap h;
+    CHECK(h.push(0, simple(5)));
+    CHECK(!h.push(INT_MAX, simple(1)));
+    CHECK(!h.build({{1, simple(2)}, {INT_MAX, simple(1)}}));
+    CHECK(h.size() == 1 && h.top() == 0 && h.isValid());
+}
+
 int main() {
     testComparator();
     testD2Example();
@@ -176,5 +228,10 @@ int main() {
     testUpdate();
     testUpdateEdgeCases();
     testBuild();
+    testBuildNegativeSlot();
+    testBuildSparseSlots();
+    testRemoveLastElement();
+    testPriorityTieBreak();
+    testSlotLimit();
     return finish("indexed_heap");
 }
