@@ -10,7 +10,7 @@ Cập nhật 21/12/2026. Bản code đầu do AI (Claude, Antigravity) viết. F
 | Trường hợp biên E01-E22 | Có test, trừ phần K không phải số nguyên (E12) được chặn ở menu |
 | Lưu và nạp CSV, menu | Chạy được |
 | Đo hiệu năng ở 10.000 và 100.000 | Đã đo, số thật ở `bench/results/`. Có thêm một lần đo bổ sung từ mốc 1.000 |
-| D3 | `docs/D3/D3.docx`. Đã có MSSV và 4 trong 5 ô biện minh cá nhân, còn ô R2 |
+| D3 | `docs/D3/D3.docx`. Đã có MSSV và đủ 5 ô biện minh cá nhân |
 | D1, D6, D7 | Nằm trong hồ sơ cá nhân của từng người, không để trong repo này |
 
 ## 2. Các quyết định
@@ -92,6 +92,5 @@ Các lỗi đáng kể đã tìm ra và sửa:
 ## 5. Việc tiếp theo của nhóm
 
 1. Chạy `.\build.bat test` trên máy sẽ demo và trên máy của từng người.
-2. Viết ô biện minh R2 trong D3, rồi sửa lại dòng D3 ở mục 1.
-3. Mỗi người trace tay và tự sửa code phần mình theo `docs/doc_code/`.
-4. Tập demo và vấn đáp, nộp trước 18:00 ngày 23/12. Lịch từng ngày ở `docs/PHAN_CONG.md`.
+2. Mỗi người trace tay và tự sửa code phần mình theo `docs/doc_code/`.
+3. Tập demo và vấn đáp, nộp trước 18:00 ngày 23/12. Lịch từng ngày ở `docs/PHAN_CONG.md`.
