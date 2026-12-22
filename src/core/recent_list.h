@@ -10,6 +10,9 @@
 
 class RecentList {
 public:
+    // Chặn slot quá lớn để dữ liệu lỗi không làm nodes_ xin bộ nhớ vô hạn.
+    static const int kMaxSlot = 2000000;
+
     explicit RecentList(int limit = DEFAULT_RECENT_LIMIT)
         : head_(nullptr), tail_(nullptr), size_(0), limit_(limit < 1 ? 1 : limit) {}
 
@@ -20,8 +23,10 @@ public:
     RecentList(const RecentList&) = delete;
     RecentList& operator=(const RecentList&) = delete;
 
-    // Đưa sản phẩm lên đầu; nếu vượt K thì bỏ mục cũ nhất. slot phải >= 0.
-    void touch(int slot) {
+    // Đưa sản phẩm lên đầu; nếu vượt K thì bỏ mục cũ nhất.
+    // Trả về false (và không đổi gì) nếu slot nằm ngoài [0, kMaxSlot).
+    bool touch(int slot) {
+        if (slot < 0 || slot >= kMaxSlot) return false;
         if (slot >= static_cast<int>(nodes_.size())) nodes_.resize(slot + 1, nullptr);
         Node* node = nodes_[slot];
         if (node == nullptr) {
@@ -33,9 +38,11 @@ public:
         }
         linkFront(node);
         if (size_ > limit_) dropOldest();
+        return true;
     }
 
     // Trả về false nếu k không dương. Giảm K thì bỏ bớt từ mục cũ nhất.
+    // Tăng K thì các mục đã bị bỏ không quay lại.
     bool setLimit(int k) {
         if (k < 1) return false;
         limit_ = k;
@@ -96,6 +103,7 @@ private:
         else tail_ = node->prev;
     }
 
+    // Thứ tự 3 bước rất quan trọng: tháo nút, xóa ô trong nodes_, rồi mới delete.
     void dropOldest() {
         Node* oldest = tail_;
         unlink(oldest);
