@@ -1,11 +1,13 @@
 // Heap nhị phân có lưu vị trí. Phục vụ MC2, R1, R2.
-// top O(1); remove, update O(log n) xấu nhất; build O(n).
-// push O(log n) trung bình dồn: lâu lâu vector phải nới chỗ, riêng lần đó là O(n).
+// n là số đơn trong heap, s là số ô của bảng vị trí.
+// top O(1); remove, update O(log n) xấu nhất; build O(n + s).
+// push vun lên O(log n), riêng lần nới hai mảng có thể tốn O(n + s).
 // position_[slot] cho biết đơn đang ở đâu trong heap, nhờ đó xóa hoặc đổi
 // một đơn bất kỳ mà không phải quét.
 #ifndef INDEXED_HEAP_H
 #define INDEXED_HEAP_H
 
+#include <climits>
 #include <string>
 #include <utility>
 #include <vector>
@@ -43,12 +45,9 @@ public:
     }
 
     bool push(int slot, const PriorityKey& key) {
-        if (slot < 0 || contains(slot)) return false;
+        if (!validSlot(slot) || contains(slot)) return false;
         if (slot >= static_cast<int>(position_.size())) position_.resize(slot + 1, -1);
-        HeapItem item;
-        item.slot = slot;
-        item.key = key;
-        items_.push_back(item);
+        items_.push_back(HeapItem{slot, key});
         position_[slot] = size() - 1;
         siftUp(size() - 1);
         return true;
@@ -73,13 +72,17 @@ public:
         return true;
     }
 
-    // Thay toàn bộ nội dung. Trả về false và giữ nguyên heap cũ nếu có slot âm hoặc trùng.
+    // Nếu có slot không hợp lệ hoặc trùng, trả về false và giữ nguyên heap cũ.
     bool build(const std::vector<HeapItem>& items) {
-        std::vector<int> position;
+        // Slot là chỉ số trong toàn bộ đơn hàng. Cấp bảng một lần theo slot lớn nhất.
+        int maxSlot = -1;
+        for (const HeapItem& item : items) {
+            if (!validSlot(item.slot)) return false;
+            if (item.slot > maxSlot) maxSlot = item.slot;
+        }
+        std::vector<int> position(maxSlot + 1, -1);
         for (std::size_t i = 0; i < items.size(); ++i) {
             const int slot = items[i].slot;
-            if (slot < 0) return false;
-            if (slot >= static_cast<int>(position.size())) position.resize(slot + 1, -1);
             if (position[slot] != -1) return false;
             position[slot] = static_cast<int>(i);
         }
@@ -111,6 +114,11 @@ public:
     }
 
 private:
+    // Bảng cần slot + 1 ô và các chỉ số trong heap dùng int.
+    bool validSlot(int slot) const {
+        return slot >= 0 && slot < INT_MAX && static_cast<std::size_t>(slot) < position_.max_size();
+    }
+
     void swapItems(int i, int j) {
         if (i == j) return;
         std::swap(items_[i], items_[j]);
@@ -128,11 +136,12 @@ private:
     }
 
     void siftDown(int i) {
-        while (true) {
+        // Chỉ tính chỉ số con cho nút trong, tránh tràn 2 * i + 1 ở lá.
+        while (i < size() / 2) {
             const int left = 2 * i + 1;
             const int right = left + 1;
             int best = i;
-            if (left < size() && before(items_[left].key, items_[best].key)) best = left;
+            if (before(items_[left].key, items_[best].key)) best = left;
             if (right < size() && before(items_[right].key, items_[best].key)) best = right;
             if (best == i) break;
             swapItems(i, best);
