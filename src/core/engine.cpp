@@ -64,7 +64,7 @@ Status Engine::restock(const std::string& productId, long long quantity, Time no
     if (p.onHand + quantity > MAX_STOCK) return Status::InvalidInput;
     p.onHand += quantity;
     p.lastChange = now;
-    recent_.touch(slot);
+    recent_.touch(slot);  // biến động tồn kho thực tế -> đưa lên đầu danh sách R3
     return Status::Ok;
 }
 
@@ -86,6 +86,8 @@ const Order* Engine::findOrder(const std::string& id) const {
 // Không gộp thì hai dòng 3 cái đều qua được khi kho chỉ còn 5.
 Status Engine::mergeLines(const std::vector<OrderLine>& lines, std::vector<OrderLine>& merged) const {
     if (lines.empty()) return Status::InvalidInput;
+    // Dùng bảng băm tạm để kiểm tra trùng mã sản phẩm trong O(1) trung bình,
+    // thay vì duyệt 2 vòng lặp lồng nhau O(m^2).
     HashTable seen;  // mã sản phẩm -> vị trí trong merged
     for (std::size_t i = 0; i < lines.size(); ++i) {
         if (!isValidQuantity(lines[i].quantity)) return Status::InvalidInput;
@@ -256,7 +258,7 @@ static bool fail(std::string& error, const std::string& message) {
 }
 
 bool Engine::importState(const SystemState& state, std::string& error) {
-    Engine fresh;  // dựng riêng, xong xuôi mới đổi chỗ với dữ liệu đang dùng
+    Engine fresh;  // dựng riêng, kiểm tra xong xuôi mới đổi chỗ với dữ liệu đang dùng
 
     for (std::size_t i = 0; i < state.products.size(); ++i) {
         const Product& p = state.products[i];
@@ -327,8 +329,8 @@ bool Engine::importState(const SystemState& state, std::string& error) {
         static_cast<long long>(state.recentProductIds.size()) > state.recentLimit) {
         return fail(error, "Giới hạn K không hợp lệ");
     }
-    // Đưa vào từ cũ đến mới để mục mới nhất nằm ở đầu.
-    for (std::size_t i = state.recentProductIds.size(); i-- > 0;) {
+    // Duyệt ngược từ cũ nhất về mới nhất để mục mới nhất nằm ở đầu danh sách.
+    for (int i = static_cast<int>(state.recentProductIds.size()) - 1; i >= 0; --i) {
         const int slot = fresh.productIndex_.find(state.recentProductIds[i]);
         const int sizeBefore = fresh.recent_.size();
         if (slot != -1) fresh.recent_.touch(slot);
