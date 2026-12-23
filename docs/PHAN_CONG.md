@@ -38,7 +38,7 @@ Họp nhanh 15 phút lúc 21:00 mỗi ngày. Mỗi buổi ghi lại 3 đến 5 d
 
 ## 4. Nếu trễ thì cắt
 
-Cắt theo thứ tự: giao diện web (mặc định không làm, ghi lý do trong D3), phép đo R2, trang trí menu.
+Cắt theo thứ tự: giao diện web (không bắt buộc; Quân đã làm xong ngày 23/12), phép đo R2, trang trí menu.
 Không được cắt: MC1, MC2, R1-R3, test, phép đo MC1 và MC2 ở hai mốc, D3, D6, D7.
 
 ## 5. Rủi ro

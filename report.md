@@ -28,7 +28,7 @@ Cập nhật 21/12/2026. Bản code đầu do AI (Claude, Antigravity) viết. F
 | Nhập kho không tự giữ hàng cho đơn chờ | D2 mục 6.1 để nhân viên chọn đơn cần kiểm tra lại | Tự giữ theo thứ tự chờ | Muốn tự động hóa thì cần thêm yêu cầu mới |
 | Thời gian chính xác đến phút | Khớp dữ liệu trong D2 | Thêm giây | Nhiều đơn cùng phút, cùng mức, cùng hạn: khi đó xét theo mã đơn, không theo thứ tự đặt |
 | Lưu bằng CSV | Đề bài chỉ cần nạp và lưu; mở được bằng Excel để kiểm tra | SQLite: dễ lỡ dùng SQL trả lời thay tầng DSA | |
-| Không làm giao diện web | Không bắt buộc; thời gian dành cho test và tập bảo vệ | | |
+| Có thêm giao diện web bên cạnh menu dòng lệnh | Không bắt buộc, giúp demo dễ theo dõi; gọi cùng Engine C++ và chỉ dùng thư viện chuẩn của Python | Chỉ dùng menu dòng lệnh: vẫn được giữ để demo và chạy test | |
 
 **Điểm phải sửa so với D2:** cặp xung đột MC2 - R2 chưa chặt, vì cây cân bằng làm được cả hai trong O(log n) khi đã biết khóa ưu tiên. Xung đột thật là giữa tra theo **mã đơn** và sắp theo **độ ưu tiên**. 8 điểm cần chỉnh nằm ở mục 1 của `docs/THIET_KE.md`.
 
