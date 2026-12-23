@@ -353,6 +353,14 @@ int main(int argc, char* argv[]) {
         badNewline.orders[0].id = "O1\nO2";
         CHECK(!saveState(dir, badNewline, err) && !err.empty());
 
+        SystemState badCR = makeSampleState();
+        badCR.items[0].productId = "P1\r";
+        CHECK(!saveState(dir, badCR, err) && !err.empty());
+
+        SystemState badRecent = makeSampleState();
+        badRecent.recentProductIds[0] = "P2,X";
+        CHECK(!saveState(dir, badRecent, err) && !err.empty());
+
         SystemState intact;
         CHECK(loadState(dir, intact, err) == LoadResult::Loaded);
         CHECK(intact.products.size() == 1 && intact.products[0].id == "P1");
